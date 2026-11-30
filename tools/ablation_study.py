@@ -36,6 +36,11 @@ VARIANTS = {
     'ours':       ('Soft ID-CLF-QP (ours)', {}),
     'full_id':    ('Full ID (all rows hard)', {'full_id': True}),
     'soft_unact': (r'Soft unactuated rows ($\lambda_\mathrm{u}=10$)', {'reg_unact': 10.0}),
+    'soft_unact_0p1': (r'Soft unactuated rows ($\lambda_\mathrm{u}=0.1$)', {'reg_unact': 0.1}),
+    # Paper form: the dropped rows penalized directly, lambda_u ||Mbar_u T qdd + hbar_u||^2.
+    'soft_rows_0p1': (r'Soft unactuated rows ($\lambda_\mathrm{u}=0.1$)', {'reg_unact': 0.1, 'unact_penalty_form': 'rows'}),
+    'soft_rows_10': (r'Soft unactuated rows ($\lambda_\mathrm{u}=10$)', {'reg_unact': 10.0, 'unact_penalty_form': 'rows'}),
+    'soft_rows_1e3': (r'Soft unactuated rows ($\lambda_\mathrm{u}=10^3$)', {'reg_unact': 1e3, 'unact_penalty_form': 'rows'}),
     'beta0':      (r'No kinetic energy in CLF ($\beta=0$)', {'beta': 0.0}),
     'no_clf':     (r'No CLF constraint ($\rho\to 0$)', {'reg_dl': 1e-9}),
     # Weight-off ablation: each tuned cost weight switched off alone. Hessian weights go to 1e-9

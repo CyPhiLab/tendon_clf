@@ -1,0 +1,42 @@
+{
+ "robot": "spirob_horz",
+ "variant": "soft_rows_0p1",
+ "overrides": {
+  "reg_unact": 0.1,
+  "unact_penalty_form": "rows"
+ },
+ "sim_time": 50.00099999997417,
+ "finite": true,
+ "qp_failures": 0,
+ "reg_task_acc": 0.5,
+ "points": [
+  {
+   "err_mm": 0.20798892487050294,
+   "qd_mrad": 1.7271519915677913,
+   "settle_s": 1.2099999999999775,
+   "rate_mm_s": 0.46869869163139266,
+   "converged": true
+  },
+  {
+   "err_mm": 0.16340356493306904,
+   "qd_mrad": 2.358784460248801,
+   "settle_s": 2.4849999999986228,
+   "rate_mm_s": 0.294602619734399,
+   "converged": true
+  },
+  {
+   "err_mm": 0.25128130292472894,
+   "qd_mrad": 3.265250029833605,
+   "settle_s": 3.6250000000044302,
+   "rate_mm_s": 0.25984654279161334,
+   "converged": true
+  },
+  {
+   "err_mm": 0.15029590135391008,
+   "qd_mrad": 2.580159252754829,
+   "settle_s": 3.1249999999998153,
+   "rate_mm_s": 0.2965014414863574,
+   "converged": true
+  }
+ ]
+}

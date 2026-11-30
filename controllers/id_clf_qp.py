@@ -214,7 +214,15 @@ class IDCLFQPController(BaseController):
         # reg_unact = 0 is the relaxed controller; reg_unact -> inf approaches full ID with delta.
         # With full_id the unactuated rows hold exactly, so this penalty is identically zero.
         reg_unact = float(getattr(robot, 'reg_unact', 0.0))
-        if reg_unact > 0.0 and not full_id:
+        unact_form = getattr(robot, 'unact_penalty_form', 'accel')
+        if reg_unact > 0.0 and not full_id and unact_form == 'rows':
+            # Paper form: reg_unact ||Mbar_u T qdd + hbar_u||^2 on the dropped rows xi themselves
+            # (Bbar_u = 0, so u does not enter). The actuated rows stay hard equalities.
+            Mu_T = (Mbar @ robot.T)[nu:, :]
+            hu = hbar[nu:]
+            H[i_qdd, i_qdd] += 2.0 * reg_unact * (Mu_T.T @ Mu_T)
+            g[i_qdd] += 2.0 * reg_unact * (Mu_T.T @ hu)
+        elif reg_unact > 0.0 and not full_id:
             i_qu = slice(0, nv + nu)
             Minv_B = np.linalg.solve(M, robot.B)
             R_unact = np.hstack((np.eye(nv), -Minv_B))       # qdd - qdd_phys = R_unact [qdd; u] + r_unact
