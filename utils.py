@@ -31,6 +31,29 @@ SPIROB_HORZ_TARGET_Z = SPIROB_HORZ_BASE_HEIGHT - 0.03   # centre height
 SPIROB_HORZ_TARGET_R = 0.08                     # circle radius
 
 
+# MyoSuite finger (myofinger): it points along +x from its MCP at (0, 0, 0.3)
+# and gravity flexes it toward -z. The targets ride a circle in the y-z plane
+# (abduction + flexion) inside MyoSuite's myoFingerReachRandom box. Placed by IK
+# so every point on it has a joint solution at least 10 deg inside all joint
+# limits; circles around (0.20, *, 0.20) with radius >= 0.04 m run along the
+# PIP/MCP limits, and controllers then end up pinned against them.
+MYOFINGER_TARGET_X = 0.22
+MYOFINGER_CENTER = np.array([0.0, 0.20])        # (y, z) of the circle centre
+MYOFINGER_TARGET_R = 0.03
+
+
+def _myofinger_circle(theta):
+    """Target circle for myofinger, and its first two theta-derivatives."""
+    c, s = np.cos(theta), np.sin(theta)
+    R = MYOFINGER_TARGET_R
+    pos = np.array([MYOFINGER_TARGET_X,
+                    MYOFINGER_CENTER[0] + R * c,
+                    MYOFINGER_CENTER[1] + R * s])
+    dpos = np.array([0.0, -R * s, R * c])
+    ddpos = np.array([0.0, -R * c, -R * s])
+    return pos, dpos, ddpos
+
+
 def _configure_robot_camera(camera, model, model_name):
     """Apply the saved spirob_clf.py camera pose, or its startup default."""
     view_path = Path("results/camera_views") / f"{model_name}.json"
@@ -60,6 +83,11 @@ def _configure_robot_camera(camera, model, model_name):
         azimuth = np.deg2rad(camera.azimuth)
         camera.lookat[:] += 0.08 * np.array(
             [-np.sin(azimuth), np.cos(azimuth), 0.0])
+    elif model_name == "myofinger":
+        camera.lookat[:] = [0.15, 0.0, 0.22]
+        camera.distance = 0.6
+        camera.azimuth = -150.0
+        camera.elevation = -15.0
     elif model_name == "tendon":
         camera.lookat[:] = [0.10, 0.0, 0.05]
         camera.distance = 0.8
@@ -180,6 +208,10 @@ def circular_trajectory(t, model_name, omega, omega_key=None):
         # chain rule: d/dt = omega * d/dtheta
         return {"pos": pos, "vel": omega * dpos, "acc": omega**2 * ddpos}
 
+    if model_name == 'myofinger':
+        pos, dpos, ddpos = _myofinger_circle(omega * t)
+        return {"pos": pos, "vel": omega * dpos, "acc": omega**2 * ddpos}
+
     if model_name == 'tendon':
         L = 0.24
         h = L
@@ -224,6 +256,9 @@ def set_target(target_pos, model_name):
     if model_name == 'spirob_horz':
         theta = {'pos1': 0.0, 'pos2': np.pi / 2, 'pos3': np.pi, 'pos4': 3 * np.pi / 2}
         return _spirob_horz_circle(theta[target_pos])[0]
+    if model_name == 'myofinger':
+        theta = {'pos1': 0.0, 'pos2': np.pi / 2, 'pos3': np.pi, 'pos4': 3 * np.pi / 2}
+        return _myofinger_circle(theta[target_pos])[0]
 
     if model_name == 'tendon':
         L = 0.24

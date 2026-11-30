@@ -20,7 +20,7 @@ if __name__ == "__main__":
                                                                              'impedance_QP', 
                                                                              'clf_qp', 
                                                                              'uosc'], help='Controller type to use')
-    parser.add_argument('--robot', type=str, default='helix', choices=['helix', 'tendon', 'spirob_horz'], help='Robot to simulate')
+    parser.add_argument('--robot', type=str, default='helix', choices=['helix', 'tendon', 'spirob_horz', 'myofinger'], help='Robot to simulate')
     parser.add_argument('--experiment', type=str, default='sequence',
                         choices=['set', 'sequence', 'tracking'],
                         help='Experiment: single set point, sequential set points, or trajectory')

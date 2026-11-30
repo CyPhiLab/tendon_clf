@@ -45,7 +45,8 @@ control_name = {
 robot_name = {
     "tendon": "Finger",
     "helix": "Helix",
-    "spirob_horz": "SpiRob (horiz.)"
+    "spirob_horz": "SpiRob (horiz.)",
+    "myofinger": "MyoFinger"
 }
 
 def legend_above(ax, ncol=None):

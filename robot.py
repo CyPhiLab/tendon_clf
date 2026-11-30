@@ -27,7 +27,11 @@ class Robot:
 
     # Robots driven through tendons, where B must be rebuilt from
     # data.actuator_moment every step rather than held static.
-    TENDON_ROBOTS = ('spirob_horz')
+    TENDON_ROBOTS = ('spirob_horz',)
+    # Robots driven by MuJoCo muscle actuators. B is rebuilt every step from
+    # the moment arms and the force-length-velocity gain, the input u is the
+    # muscle activation, and the passive muscle force goes into h.
+    MUSCLE_ROBOTS = ('myofinger',)
 
     def __init__(self, model_name: str, control_scheme: str, timestep: float = None,
                  model_path: Path = None):
@@ -43,6 +47,10 @@ class Robot:
         self.timestep = None         # None -> keep the model's own timestep
         self.beta = 0.0  # default kinetic-energy weight; robot configs may override
         self.include_constraint_forces = False  # carry qfrc_constraint in h
+        # Generalized force from actuator terms that do not scale with u (the
+        # passive muscle force); kept in h. Zero for the non-muscle robots.
+        self.actuator_bias_torque = np.zeros(self.model.nv)
+        self.invert_activation = False  # muscle robots: see apply_control_input
         self._setup_robot_config()
         # An explicit timestep from the caller beats the robot config, which in
         # turn beats whatever the model file declares.  The controller runs once
@@ -77,9 +85,7 @@ class Robot:
             self.B = np.array([[0.1, 0.0], [0.1, 0.0], [0.0, 0.1], [0.0, 0.1]])
             self.B_applied = np.array([[1, 0.0], [-1, 0.0], [0.0, 1], [0.0, -1]])
             self.pinv_B = np.linalg.pinv(self.B)
-            self.T, _ = self.complete_basis(self.B.T)
-            self.Tinv = np.linalg.inv(self.T)
-            self.TinvT = self.Tinv.T 
+            self._update_basis()
             # Control gains and passive properties
             self.damping, self.stiffness = 0.05, 0.01
             self.Kp = 1500
@@ -115,9 +121,7 @@ class Robot:
                     self.B[row_start:row_start+3, col_start:col_start+3] = np.eye(3)
             self.B_applied = self.B  # Use same matrix
             self.pinv_B = np.linalg.pinv(self.B)
-            self.T, _ = self.complete_basis(self.B.T)
-            self.Tinv = np.linalg.inv(self.T)
-            self.TinvT = self.Tinv.T 
+            self._update_basis()
 
             # Selection matrix
             self.sel = np.ones((self.nu,))
@@ -175,6 +179,40 @@ class Robot:
             self.reg_dl = 1000
             # Actuator bounds were read from the scene ctrlrange above.
 
+        elif self.model_name == 'myofinger':
+            # MyoSuite's muscle finger (myoFingerReach*/myoFingerPose*): 4 hinge
+            # DoF, 5 muscles on spatial tendons. Over-actuated (nu > nv, rank
+            # B = nv) with unilateral inputs, activation in [0, 1].
+            self.task_site_name = 'IFtip'
+            self.task_dim = 3
+            self.nu = self.model.nu
+            self.lower_bounds = self.model.actuator_ctrlrange[:, 0].copy()
+            self.upper_bounds = self.model.actuator_ctrlrange[:, 1].copy()
+            self.control_limits = (float(self.lower_bounds[0]),
+                                   float(self.upper_bounds[0]))
+            # Keep the upstream joint damping/armature and muscle passive forces.
+            self.override_passives = False
+            self.passive_sign = -1
+            # Joint and tendon length limits act during the motion.
+            self.include_constraint_forces = True
+            # Command the activation the controller asks for, not the muscle
+            # excitation: invert the activation dynamics in apply_control_input.
+            self.invert_activation = True
+            # beta > 0 hurts here: joint kinetic energy is tiny, but its rate
+            # beta qdot' B u is large (B ~ 1e2 N m per unit activation).
+            self.beta = 0.0
+            # J ~ 0.2 m, so J^T J ~ 0.04; this puts the task-acceleration term
+            # on the scale of the qdd/u regularizers.
+            self.reg_task_acc = 500.0
+            self.Kp = 400.0
+            self.Kd = 2 * np.sqrt(self.Kp)
+            self.e = 0.05
+            self.reg_qdd = 0.02
+            self.reg_u = 0.2
+            self.reg_dl = 1000
+            self.update_input_matrix()
+            self.B_applied = np.eye(self.nu)
+
         if self.control_scheme == 'id_clf_qp':
             self.reg_qdd = 2.0
             self.reg_u = 1.5
@@ -205,18 +243,45 @@ class Robot:
         passive = self.passive_sign * self.data.qfrc_passive
         if self.include_constraint_forces:
             passive = passive - self.data.qfrc_constraint
-        return passive
+        # Passive muscle force: in qfrc_actuator, not qfrc_passive, but it does
+        # not scale with u, so it belongs with h (M qdd + h = B u).
+        return passive - self.actuator_bias_torque
 
     def get_control_constraints(self, u_var):
         """Get control constraints for optimization (robot-agnostic)"""
+        lb, ub = self.get_control_bounds()
         constraints = []
-        constraints.append(self.lower_bounds <= u_var)
-        constraints.append(u_var <= self.upper_bounds)
+        constraints.append(lb <= u_var)
+        constraints.append(u_var <= ub)
         return constraints
 
     def get_control_bounds(self):
-        """Control bounds (the static ctrlrange)."""
+        """Control bounds: the static ctrlrange, or for muscle robots with
+        activation inversion, the activations reachable in one step."""
+        if self.model_name in self.MUSCLE_ROBOTS and self.invert_activation:
+            return self.activation_bounds()
         return self.lower_bounds, self.upper_bounds
+
+    def activation_bounds(self):
+        """Activation range reachable in one step with excitation in ctrlrange.
+
+        The activation is a first-order filter of the excitation (see
+        activation_to_ctrl), so it cannot jump: full excitation raises it by at
+        most dt (1 - act) / tau_act(act), zero excitation lowers it by at most
+        dt act / tau_deact(act). Deactivation (tau_deact = 40 ms) is the slow
+        side. Using these as the QP's input box keeps the planned forces ones
+        the muscles can produce.
+        """
+        m, d = self.model, self.data
+        act = d.act[m.actuator_actadr].copy()
+        a = np.clip(act, 0.0, 1.0)
+        dt = m.opt.timestep
+        tau_rise = m.actuator_dynprm[:, 0] * (0.5 + 1.5 * a)
+        tau_fall = m.actuator_dynprm[:, 1] / (0.5 + 1.5 * a)
+        ub = act + dt * (self.upper_bounds - act) / tau_rise
+        lb = act + dt * (self.lower_bounds - act) / tau_fall
+        return (np.clip(lb, self.lower_bounds, self.upper_bounds),
+                np.clip(ub, self.lower_bounds, self.upper_bounds))
 
     def get_actuator_moment_matrix(self):
         """Convert MuJoCo's sparse actuator moment matrix to dense."""
@@ -233,9 +298,62 @@ class Robot:
 
         return moment
     
+    def _update_basis(self):
+        """Coordinates splitting the inverse dynamics into actuated/unactuated rows.
+
+        Underactuated (rank B = nu < nv): T = [B^T; N] with N spanning null(B^T),
+        and the first nu rows of T^-T (M qdd + h - B u) are the actuated ones.
+        Fully/over-actuated (nu >= nv, e.g. a redundant muscle set): every row
+        is actuated, T = I, and self.n_act = nv.
+        """
+        nv, nu = self.B.shape
+        # Decided by the shapes, not the numerical rank: a muscle whose
+        # force-length gain drops to zero momentarily removes a column, but the
+        # inverse dynamics stay satisfiable (qdd is free), and T = [B^T; N] needs nu < nv.
+        if nu >= nv:
+            self.T = np.eye(nv)
+            self.n_act = nv
+        else:
+            self.T, _ = self.complete_basis(self.B.T)
+            self.n_act = nu
+        self.Tinv = np.linalg.inv(self.T)
+        self.TinvT = self.Tinv.T
+
+    def update_muscle_terms(self):
+        """Per-muscle active gain and passive force at the current state.
+
+        MuJoCo's muscle force is gain(l, v) * act + bias(l), so with the moment
+        matrix R the generalized actuator force is R^T diag(gain) act + R^T bias.
+        Returns (gain, bias), each of length nu.
+        """
+        m, d = self.model, self.data
+        gain = np.empty(m.nu)
+        bias = np.empty(m.nu)
+        for i in range(m.nu):
+            gain[i] = mujoco.mju_muscleGain(
+                d.actuator_length[i], d.actuator_velocity[i],
+                m.actuator_lengthrange[i], m.actuator_acc0[i], m.actuator_gainprm[i, :9])
+            bias[i] = mujoco.mju_muscleBias(
+                d.actuator_length[i], m.actuator_lengthrange[i],
+                m.actuator_acc0[i], m.actuator_biasprm[i, :9])
+        return gain, bias
+
     def update_input_matrix(self):
-        """Update input matrix - static for tendon/helix, dynamic for spirob"""
-        if self.model_name in self.TENDON_ROBOTS:
+        """Update input matrix - static for tendon/helix, dynamic for spirob and muscles"""
+        if self.model_name in self.MUSCLE_ROBOTS:
+            # actuator_length/velocity and the moments come from mj_fwdPosition /
+            # mj_fwdVelocity; the runner's mj_step leaves them current for the
+            # state the controller sees.
+            if not np.any(self.data.actuator_moment):
+                mujoco.mj_forward(self.model, self.data)
+            R = self.get_actuator_moment_matrix()
+            gain, bias = self.update_muscle_terms()
+            self.B = R.T * gain                       # R^T diag(gain), (nv, nu)
+            self.actuator_bias_torque = R.T @ bias
+            self.pinv_B = np.linalg.pinv(self.B)
+            self._update_basis()
+            self.B_applied = np.eye(self.nu)
+        elif self.model_name in self.TENDON_ROBOTS:
             if not np.any(self.data.actuator_moment):
                 mujoco.mj_forward(self.model, self.data)
 
@@ -246,9 +364,7 @@ class Robot:
             else:
                 self.pinv_B = np.linalg.pinv(self.B, rcond=self.pinv_rcond)
 
-            self.T, _ = self.complete_basis(self.B.T)
-            self.Tinv = np.linalg.inv(self.T)
-            self.TinvT = self.Tinv.T
+            self._update_basis()
             self.B_applied = self.B
         # For tendon/helix, B matrix is static and already computed
 
@@ -289,6 +405,11 @@ class Robot:
             self.model.body_pos[self.model.body(self.base_body).id][2] = self.base_height
         if self.model_name == 'helix':
             self.data.qpos[2] = 0.0
+        elif self.model_name == 'myofinger':
+            key_id = mujoco.mj_name2id(
+                self.model, mujoco.mjtObj.mjOBJ_KEY, 'init')
+            mujoco.mj_resetDataKeyframe(self.model, self.data, key_id)
+            mujoco.mj_forward(self.model, self.data)
         elif self.model_name == 'spirob_horz':
             key_id = mujoco.mj_name2id(
                 self.model, mujoco.mjtObj.mjOBJ_KEY, 'init')
@@ -504,9 +625,33 @@ class Robot:
         """Advance simulation by one timestep"""
         mujoco.mj_step(self.model, self.data)
         
+    def activation_to_ctrl(self, act_des):
+        """Muscle excitation that brings the activation to act_des in one step.
+
+        MuJoCo's muscle activation follows act' = (ctrl - act) / tau, with
+        tau = tau_act (0.5 + 1.5 act) when rising and tau_deact / (0.5 + 1.5 act)
+        when falling (hard switch, smoothing width 0), integrated with one Euler
+        step. Solving act + dt (ctrl - act) / tau = act_des for ctrl and clipping
+        to the excitation range gives the input; targets beyond one step's reach
+        saturate.
+        """
+        m, d = self.model, self.data
+        act = d.act[m.actuator_actadr].copy()
+        tau_act, tau_deact = m.actuator_dynprm[:, 0], m.actuator_dynprm[:, 1]
+        a = np.clip(act, 0.0, 1.0)
+        tau = np.where(act_des > act, tau_act * (0.5 + 1.5 * a),
+                       tau_deact / (0.5 + 1.5 * a))
+        ctrl = act + tau * (act_des - act) / m.opt.timestep
+        return np.clip(ctrl, self.lower_bounds, self.upper_bounds)
+
     def apply_control_input(self, u):
         """Apply control input to robot actuators"""
-        if self.model_name in self.TENDON_ROBOTS:
+        if self.model_name in self.MUSCLE_ROBOTS:
+            lb, ub = self.get_control_bounds()
+            act_des = np.clip(u, lb, ub)
+            self.data.ctrl[:] = (self.activation_to_ctrl(act_des)
+                                 if self.invert_activation else act_des)
+        elif self.model_name in self.TENDON_ROBOTS:
             self.data.ctrl[:] = np.clip(u, self.lower_bounds, self.upper_bounds)
         else:
             self.data.ctrl[:] = self.B_applied @ np.clip(u, self.lower_bounds, self.upper_bounds)

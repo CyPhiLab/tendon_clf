@@ -28,4 +28,13 @@ SEQUENCE_TARGETS = {
         [0.10, 0.00, 0.15],
         [0.15, 0.00, 0.25],
     ]),
+    # Points of utils' myofinger circle (y-z plane at x = 0.22), clockwise as
+    # seen from behind the hand (looking along +x, +y on the left).
+    "myofinger": np.array([
+        [0.22, 0.03, 0.20],
+        [0.22, 0.00, 0.23],
+        [0.22, -0.03, 0.20],
+        [0.22, 0.00, 0.17],
+        [0.22, 0.03, 0.20],
+    ]),
 }

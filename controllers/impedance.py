@@ -270,7 +270,8 @@ class ImpedanceQPController(BaseController):
                                 + robot.reg_u * cp.square(cp.norm(u)) 
                                 )
 
-        constraints = [r_theta[:nu] == 0]
+        # Actuated rows only: nu of them when underactuated, all nv when fully actuated.
+        constraints = [r_theta[:robot.n_act] == 0]
         constraints += robot.get_control_constraints(u)
 
         prob = cp.Problem(objective=objective, constraints=constraints)

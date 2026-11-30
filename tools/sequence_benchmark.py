@@ -2,6 +2,9 @@
 """Benchmark table for the set-point sequence runs (results/<robot>/<control>/sequence_<control>.csv).
 
 Usage: python tools/sequence_benchmark.py [--out tools/hardware_figs/figures/table_sequence_benchmark.tex]
+                                          [--robots tendon helix spirob_horz myofinger]
+The default robots are the paper's three; add myofinger (MyoSuite's muscle finger) with --robots, and
+pass --out so the paper table is not overwritten.
 
 Every hold (one target, SEQUENCE_HOLD_SECONDS long) gives one value per metric; the table shows
 mean +/- std over the holds:
@@ -30,12 +33,16 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from sequence_targets import SEQUENCE_HOLD_SECONDS  # noqa: E402
 
-ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix'), ('spirob_horz', 'SpiRob')]
+ALL_ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix'), ('spirob_horz', 'SpiRob'), ('myofinger', 'MyoFinger')]
+DEFAULT_ROBOTS = ['tendon', 'helix', 'spirob_horz']
+ROBOTS = [r for r in ALL_ROBOTS if r[0] in DEFAULT_ROBOTS]   # set from --robots in main()
+PLATFORMS = {1: 'one', 2: 'two', 3: 'three', 4: 'four'}
 CONTROLLERS = [('clf_qp', 'CLF-QP'), ('id_clf_qp', 'Soft ID-CLF-QP (ours)'), ('impedance', 'IC'),
                ('uosc', 'UIC'), ('impedance_QP', 'IC-QP')]
 MODELS = {'tendon': 'mujoco_models/tendon/tendon_horz_control.xml',     # as robot.MODEL_PATH_OVERRIDES
           'helix': 'mujoco_models/helix/helix_horz_control.xml',
-          'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml'}
+          'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml',
+          'myofinger': 'mujoco_models/myofinger/myofinger_control.xml'}
 SS_WINDOW = 2.0      # s at the end of each hold
 SETTLE_FRAC = 0.05   # settling band, fraction of the step
 DIGITS = {'err': 2, 'settle': 2, 'qd': 1, 'solve': 2}   # printed decimals per column
@@ -104,10 +111,13 @@ def fmt(mean, std, digits, bold):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=ROOT / 'tools' / 'hardware_figs' / 'figures' / 'table_sequence_benchmark.tex')
+    ap.add_argument('--robots', nargs='+', default=DEFAULT_ROBOTS, choices=[r for r, _ in ALL_ROBOTS])
     args = ap.parse_args()
+    global ROBOTS
+    ROBOTS = [r for r in ALL_ROBOTS if r[0] in args.robots]
 
     lines = [r'\begin{table}[t]', r'\centering',
-             r'\caption{Combined benchmark comparison for sequential set point tracking across three robot '
+             r'\caption{Combined benchmark comparison for sequential set point tracking across ' + PLATFORMS[len(ROBOTS)] + r' robot '
              r'platforms (mean $\pm$ std over the ' + f'{SEQUENCE_HOLD_SECONDS:g}' + r'\,s set-point holds). '
              r'$^{\dagger}$Some holds did not settle. $^{\ddagger}$Failed convergence: steady-state error above '
              + f'{100 * FAIL_FRAC:.0f}' + r'\,\% of the step.}',
@@ -170,7 +180,7 @@ def per_point_table(out, n_points=4):
     pts = [f'P{k + 1}' for k in range(n_points)]
     cols = 'll' + 'c' * (2 * n_points)
     lines = [r'\begin{table}[t]', r'\centering',
-             r'\caption{Sequential set-point tracking performance across three robot platforms, per set point '
+             r'\caption{Sequential set-point tracking performance across ' + PLATFORMS[len(ROBOTS)] + r' robot platforms, per set point '
              r'(first ' + f'{SEQUENCE_HOLD_SECONDS:g}' + r'\,s hold at each point). Steady-state (SS) values are '
              r'averaged over the last ' + f'{SS_WINDOW:g}' + r'\,s of the hold. A set point is converged when its '
              r'SS error is at most ' + f'{1e3 * CONV_ERR:g}' + r'\,mm and its SS task-space error rate '

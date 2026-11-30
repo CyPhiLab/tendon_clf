@@ -25,7 +25,7 @@ plt.rcParams.update({
 })
 
 ROBOTS = ("tendon", "helix", "spirob_horz")
-NAMES = {"tendon": "Finger", "spirob_horz": "SpiRob", "helix": "Helix"}
+NAMES = {"tendon": "Finger", "spirob_horz": "SpiRob", "helix": "Helix", "myofinger": "MyoFinger"}
 COLORS = {"x": "#0072B2", "y": "#D55E00", "z": "#009E73"}
 
 

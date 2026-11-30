@@ -159,6 +159,8 @@ class IDCLFQPController(BaseController):
             B = robot.B.copy()
             clf_u_coeff = beta * (dq @ B)
             clf_const += beta * float(dq @ (passive_force + constraint_force + applied_force - gravity_gradient))
+            # Actuator force that does not scale with u (the passive muscle force); zero otherwise.
+            clf_const += beta * float(dq @ robot.actuator_bias_torque)
         clf_rhs_val = -V / eps - clf_const
 
         # Transformed inverse dynamics
@@ -173,7 +175,9 @@ class IDCLFQPController(BaseController):
         # Full ID: all nv rows are equalities. Bbar = [I; 0], so the unactuated rows
         # (Mbar T qdd + hbar)[nu:] = 0 constrain qdd alone, and qdd is then fixed by u.
         full_id = bool(getattr(robot, 'full_id', False) if self.full_id is None else self.full_id)
-        n_dyn = robot.model.nv if full_id else nu
+        # Relaxed ID keeps the actuated rows: nu when underactuated, all nv when fully actuated
+        # (nu >= nv, e.g. redundant muscles), where it coincides with full ID.
+        n_dyn = robot.model.nv if full_id else robot.n_act
         dynamics_matrix = (Mbar @ robot.T)[:n_dyn, :]
         dynamics_input = Bbar[:n_dyn, :]
         dynamics_offset = hbar[:n_dyn]
@@ -240,7 +244,9 @@ class IDCLFQPController(BaseController):
         sense = np.zeros(A.shape[0], dtype=np.intc)
         sense[dyn_rows] = 5  # DAQP equality constraint
         solve_options = {}
-        if full_id:
+        if n_dyn == nv:
+            # All nv rows are equalities: full ID, or a fully actuated robot (the muscle finger,
+            # where M ~ 1e-2 sits beside B ~ 1e2 in the same rows).
             # The unactuated rows of Mbar T are tiny on light links (row norms ~1e-5 on the tendon
             # arm), so DAQP's default singularity tolerance (3.7e-11) rejects feasible active sets
             # and reports infeasibility. A tighter tolerance keeps the exact equalities solvable.

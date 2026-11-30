@@ -65,6 +65,14 @@ See [`spirob_zmq/README.md`](spirob_zmq/README.md).
 - **spirob_horz**: A high DOF soft-rigid robot whose shape follows a logarithmic spiral (based on https://www.sciencedirect.com/science/article/pii/S2666998624006033), mounted horizontally, with dcmotor-driven
   tendons instead of ideal force actuators. Its base is raised programmatically so
   the arm hangs in free space; see `SPIROB_HORZ_NOTES.md` for the port details.
+- **myofinger**: MyoSuite's muscle-driven index finger (the model behind `myoFingerReach*`), vendored
+  from myo-sim 0.2.5 into `mujoco_models/myofinger/`: 4 hinge DoF driven by 5 Hill-type muscles on
+  spatial tendons. Unlike the robots above it is over-actuated (5 muscles, 4 DoF) with pull-only inputs:
+  the controllers command muscle activation in [0, 1], `B = R^T diag(gain(l, v))` is rebuilt every step
+  from the moment arms and force-length-velocity gain, the passive muscle force goes into `h`, and
+  MuJoCo's activation dynamics are inverted so the commanded activation is reached in one step (the
+  QP input box is the activation range reachable in that step). The scene uses `implicitfast`
+  instead of upstream's Euler integrator; see the comment in the XML.
 
 ### Experiment Types
 

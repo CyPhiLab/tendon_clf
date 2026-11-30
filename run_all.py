@@ -50,8 +50,8 @@ def main():
     parser.add_argument(
         "--robots",
         nargs="+",
-        default=["helix", "tendon", "spirob_horz"],
-        choices=["helix", "tendon", "spirob_horz"],
+        default=["helix", "tendon", "spirob_horz", "myofinger"],
+        choices=["helix", "tendon", "spirob_horz", "myofinger"],
     )
     parser.add_argument(
         "--controllers",

@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\caption{Combined benchmark comparison for sequential set point tracking across one robot platforms (mean $\pm$ std over the 10\,s set-point holds). $^{\dagger}$Some holds did not settle. $^{\ddagger}$Failed convergence: steady-state error above 50\,\% of the step.}
+\label{tab:combined_benchmark}
+\resizebox{0.99\linewidth}{!}{%
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Robot} & \textbf{Controller} & \textbf{SS Error (mm)} & \textbf{Settling (s)} & \textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)} & \textbf{Solve (ms)} \\
+\hline
+\multirow{5}{*}{MyoFinger}& CLF-QP & \textbf{0.00 $\pm$ 0.00} & 0.77 $\pm$ 0.69 & \textbf{7.6 $\pm$ 9.6} & 8.24 \\
+& Soft ID-CLF-QP (ours) & \textbf{0.00 $\pm$ 0.00} & \textbf{0.44 $\pm$ 0.36} & 7.9 $\pm$ 10.3 & \textbf{0.30} \\
+& IC & 63.50 $\pm$ 104.14 & --$^{\ddagger}$ & 33.8 $\pm$ 46.9 & 0.30 \\
+& UIC & 63.51 $\pm$ 104.14 & --$^{\ddagger}$ & 33.9 $\pm$ 46.9 & 0.20 \\
+& IC-QP & 1.40 $\pm$ 2.78 & 1.55 $\pm$ 1.92 & 24.2 $\pm$ 29.6 & 18.54 \\
+\hline
+\end{tabular}}
+\end{table}

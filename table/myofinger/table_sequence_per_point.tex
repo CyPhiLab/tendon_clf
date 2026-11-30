@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Sequential set-point tracking performance across one robot platforms, per set point (first 10\,s hold at each point). Steady-state (SS) values are averaged over the last 2\,s of the hold. A set point is converged when its SS error is at most 20\,mm and its SS task-space error rate $|\mathrm{d}\|e\|/\mathrm{d}t|$ is below 1\,mm/s; otherwise it is marked Failed. Bold values indicate the best performance among converged controllers for each platform and set point.}
+\label{tab:combined_benchmark}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+& & \multicolumn{4}{c}{\textbf{SS Error (mm)}} & \multicolumn{4}{c}{\textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-10}
+\textbf{Robot} & \textbf{Controller} & P1 & P2 & P3 & P4 & P1 & P2 & P3 & P4 \\
+\midrule
+\multirow{5}{*}{MyoFinger} & CLF-QP & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{$<$0.01} & 14.85 & 23.01 & \textbf{$<$0.01} & \textbf{$<$0.01} \\
+ & Soft ID-CLF-QP (ours) & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{$<$0.01} & 0.59 & 12.58 & 26.20 & \textbf{$<$0.01} \\
+ & IC & \textbf{$<$0.01} & \textbf{$<$0.01} & 0.04 & Failed & 16.00 & 13.71 & 12.48 & Failed \\
+ & UIC & \textbf{$<$0.01} & \textbf{$<$0.01} & 0.03 & Failed & 16.45 & 14.16 & 11.89 & Failed \\
+ & IC-QP & \textbf{$<$0.01} & \textbf{$<$0.01} & Failed & 0.04 & \textbf{$<$0.01} & \textbf{$<$0.01} & Failed & 60.12 \\
+\bottomrule
+\end{tabular}}
+\end{table}
