@@ -90,6 +90,21 @@ def _labels_ok(result, perm, names=NAMES):
     return all(perm[result.labels[n]] == names.index(n) for n in names)
 
 
+def test_segment_one_markers_follow_attachment_geometry():
+    model = load_model(PARAMS, drive_model='current')
+    body_id = model.body('segment_1__configuration_default').id
+    for marker, frames in enumerate((('5', '6'), ('1', '2'), ('3', '4')), start=1):
+        site = model.site(f'marker_{marker}_seg_1')
+        midpoint = (model.site(frames[0]).pos + model.site(frames[1]).pos) / 2
+        radial = midpoint.copy()
+        radial[0] = 0.
+        expected = midpoint + 0.012 * radial / np.linalg.norm(radial)
+        assert model.site_bodyid[site.id] == body_id
+        np.testing.assert_allclose(site.pos, expected, rtol=0, atol=1e-9)
+    markers = MarkerModel(model, TRACKED, model.key_qpos[0])
+    assert markers.segments[0] == '1'
+
+
 def test_marker_model_geometry():
     model, _ = _model()
     mm = MarkerModel(model, NAMES, model.key_qpos[0])

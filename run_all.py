@@ -56,14 +56,20 @@ def main():
     parser.add_argument(
         "--controllers",
         nargs="+",
-        default=["id_clf_qp", "impedance", "osc", "impedance_QP", "clf_qp", "uosc"],
+        default=["clf_qp", "id_clf_qp", "impedance_QP", "impedance", "uosc"],
         choices=["id_clf_qp", "impedance", "impedance_QP", "clf_qp", "uosc"],
     )
     parser.add_argument(
         "--experiments",
         nargs="+",
-        default=["set", "tracking"],
-        choices=["set", "tracking"],
+        default=["sequence", "tracking"],
+        choices=["set", "sequence", "tracking"],
+    )
+    parser.add_argument(
+        "--sequence-suite",
+        action="store_true",
+        help="Set-point sequence for every robot x controller pair (headless); "
+             "same as --experiments sequence with the default robots and controllers",
     )
     parser.add_argument(
         "--target_positions",
@@ -72,6 +78,8 @@ def main():
         choices=["pos1", "pos2", "pos3", "pos4"],
     )
     args = parser.parse_args()
+    if args.sequence_suite:
+        args.experiments = ["sequence"]
 
     omega_list = ["omg1", "omg2", "omg3", "omg4", "omg5"]
 
@@ -85,25 +93,14 @@ def main():
         args.robots, args.controllers, args.experiments
     ):
 
-        if robot == "tendon" and controller == "osc":
-            continue
-        if robot == "helix" and controller == "osc":
-            continue
-        if robot == "helix" and controller == "clf_qp":
-            continue
-
-        if robot == "spirob_horz" and controller in [
-            "impedance",
-            "osc",
-            "uosc",
-        ]:
-            continue
-
+        # Every robot x controller pair runs; a pair that fails is reported and the suite goes on
 
         valid_configs.append((robot, controller, experiment))
 
         if experiment == "set":
             total_experiments += len(args.target_positions)
+        elif experiment == "sequence":
+            total_experiments += 1
         else:
             total_experiments += len(omega_list)
 
@@ -113,6 +110,8 @@ def main():
     print(f"Experiments: {args.experiments}")
     if "set" in args.experiments:
         print(f"Target positions: {args.target_positions}")
+    if "sequence" in args.experiments:
+        print(f"Sequential set-point runs: clockwise points, {SEQUENCE_HOLD_SECONDS:g} s each")
     print("=" * 80)
 
     for robot, controller, experiment in valid_configs:
@@ -130,6 +129,13 @@ def main():
                         f"Progress: {completed_experiments}/{total_experiments} "
                         f"({100 * completed_experiments / total_experiments:.1f}%)"
                     )
+            elif experiment == "sequence":
+                run_single_experiment(robot, controller, experiment)
+                completed_experiments += 1
+                print(
+                    f"Progress: {completed_experiments}/{total_experiments} "
+                    f"({100 * completed_experiments / total_experiments:.1f}%)"
+                )
             else:
                 for omega in omega_list:
                     run_single_experiment(

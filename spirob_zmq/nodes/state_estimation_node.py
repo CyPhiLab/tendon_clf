@@ -3,6 +3,7 @@
 
 import copy
 import threading
+import time
 
 import mujoco
 import numpy as np
@@ -15,10 +16,15 @@ from spirob_zmq.common import (
     SITE_MEASUREMENT,
     VoltageLimit,
     load_model,
+    load_tendon_friction,
     rest_state,
     step_current,
 )
 from spirob_zmq.core import Node, run_node
+from spirob_zmq.velocity_feedback import (
+    BAD_STATE_WARNINGS, VelocityFeedback, check_prediction_advance, control_mode, positive_parameter,
+    reference_source, state_snapshot,
+)
 
 
 class StateEstimationNode(Node):
@@ -28,6 +34,8 @@ class StateEstimationNode(Node):
         # MuJoCo prediction model
         self.model = load_model(self, drive_model='current')
         self.data = mujoco.MjData(self.model)
+        self.tendon_friction = load_tendon_friction(self, self.model)
+        self.vlimit = VoltageLimit(self)
 
         self.nq = self.model.nq
         self.nv = self.model.nv
@@ -40,6 +48,15 @@ class StateEstimationNode(Node):
                 'Quaternion coordinates need tangent-space handling.')
 
         self.motor_ids = list(self.declare_parameter('motor_ids', [10, 1, 2]))
+        self.velocity_prediction = None
+        self.velocity_feedback = None
+        self.motor_control_mode = control_mode(self)
+        self._nominal_input_stamp = np.full(self.model.nu, np.nan)
+        if self.motor_control_mode == 'qp_velocity_host':
+            self.feedback_timeout_s = positive_parameter(self, 'feedback_timeout_s', .1)
+        if self.motor_control_mode == 'qp_velocity_host' and reference_source(self) == 'ekf_prior':
+            self.velocity_feedback = VelocityFeedback(self, self.model)
+            self._velocity_data = mujoco.MjData(self.model)
 
         site_names = self.declare_parameter('site_names')
         self.site_ids = [self.model.site(name).id for name in site_names]
@@ -60,9 +77,9 @@ class StateEstimationNode(Node):
         # Model error not explained by the motor currents (stiffness, friction, geometry): white noise
         # on every joint angle (rad/sqrt(s)) and velocity (rad/s/sqrt(s)). Without it the covariance
         # collapses onto the 3 current directions and the filter stops following the markers.
-        self.process_q_std = self.declare_parameter('process_q_std', 0.0)
-        self.process_dq_std = self.declare_parameter('process_dq_std', 0.0)
-        meas_noise = self.declare_parameter('measurement_noise', 7.5e-3)
+        self.process_q_std = self.declare_parameter('process_q_std', 0.01)
+        self.process_dq_std = self.declare_parameter('process_dq_std', 0.1)
+        meas_noise = self.declare_parameter('measurement_noise', 5e-3)
 
         # Diagnostic option
         self.disable_velocity_correction = self.declare_parameter('disable_velocity_correction', False)
@@ -73,8 +90,14 @@ class StateEstimationNode(Node):
         self.max_joint_q_correction = self.declare_parameter('max_joint_q_correction', 0.2)
         self.max_dq_correction = self.declare_parameter('max_dq_correction', None)
         self.max_act_correction = self.declare_parameter('max_act_correction', None)
-        self.max_covariance = self.declare_parameter('max_covariance', 6e1)
+        self.max_covariance = self.declare_parameter('max_covariance', 1e3)
 
+        try:
+            meas_noise = float(meas_noise)
+        except (TypeError, ValueError) as exc:
+            raise ValueError('Measurement noise standard deviations must be numeric') from exc
+        if not np.isfinite(meas_noise) or meas_noise <= 0:
+            raise ValueError('Measurement noise standard deviations must be finite and positive')
         self.R = meas_noise ** 2 * np.eye(self.site_meas)
 
         self.x = self._get_state(self.data)
@@ -94,11 +117,12 @@ class StateEstimationNode(Node):
         self._reset_covariance()
 
         self.jacobian_every = max(1, int(self.declare_parameter('jacobian_every', 10)))
-        self.jacobian_thread = self.declare_parameter('jacobian_thread', False)
+        self.jacobian_thread = self.declare_parameter('jacobian_thread', True)
         self.fd_eps = self.declare_parameter('fd_eps', 1e-6)
         self.fd_centered = self.declare_parameter('fd_centered', False)
         self.lin_model = copy.deepcopy(self.model)
         self.lin_data = mujoco.MjData(self.lin_model)
+        self.lin_friction = load_tendon_friction(self, self.lin_model)
 
         # Keep the linearization timestep consistent with prediction.
         self.lin_model.opt.timestep = self.h
@@ -112,8 +136,8 @@ class StateEstimationNode(Node):
             self._jac_worker = threading.Thread(target=self._jacobian_loop, daemon=True,)
             self._jac_worker.start()
 
+        # Dynamics input: nominal QP current in feedback mode, total applied current otherwise.
         self.app_u = np.zeros(self.model.nu)
-        self.vlimit = VoltageLimit(self)
 
         self.last_stamp = None
         self.have_estimate = False
@@ -163,7 +187,23 @@ class StateEstimationNode(Node):
             return
 
         i = self.motor_ids.index(motor_id)
-        self.app_u[i] = msg['app_ctrl']
+        if self.motor_control_mode == 'qp_velocity_host':
+            self._nominal_input_stamp[i] = np.nan
+            try:
+                if msg['control_mode'] != self.motor_control_mode or msg['fault_code']:
+                    raise ValueError('Motor mode mismatch or drive fault')
+                current, stamp = float(msg['qp_current_a']), float(msg['stamp'])
+                if (not np.isfinite([current, stamp]).all()
+                        or not 0 <= self.now() - stamp <= self.feedback_timeout_s):
+                    raise ValueError('Invalid or stale nominal motor current')
+            except (KeyError, TypeError, ValueError) as exc:
+                self.get_logger().error(f'Nominal prediction input rejected for motor {motor_id}: {exc}',
+                                        throttle_duration_sec=1.0)
+                return
+            self.app_u[i] = current
+            self._nominal_input_stamp[i] = stamp
+        else:
+            self.app_u[i] = msg['app_ctrl']
 
     def _on_initial_state(self, msg):
         if self.initialized:
@@ -178,6 +218,7 @@ class StateEstimationNode(Node):
         self.x = np.concatenate([q, np.zeros(self.nv), np.zeros(self.na),])
         self._reset_covariance()
         self.last_stamp = None
+        self.velocity_prediction = None
 
         self._step_jacobians = self.discrete_jacobian(self.x, self.app_u)
         self.initialized = True
@@ -209,6 +250,21 @@ class StateEstimationNode(Node):
 
         if not np.isfinite(stamp):
             return
+        if self.declare_parameter('motor_control_mode', 'qp_current') == 'qp_velocity_host':
+            try:
+                self.measurement_wall_time = float(msg['published_at'])
+                if not np.isfinite(self.measurement_wall_time):
+                    raise ValueError('Non-finite measurement timestamp')
+            except (KeyError, TypeError, ValueError) as exc:
+                self.get_logger().error(f'Feedback mode requires wall-clock measurement metadata: {exc}')
+                return
+            ages = self.now() - self._nominal_input_stamp
+            if (not np.isfinite(ages).all() or np.any(ages < 0)
+                    or np.any(ages > self.feedback_timeout_s)):
+                self.get_logger().warn(
+                    'Waiting for fresh nominal QP current metadata from every motor',
+                    throttle_duration_sec=1.0)
+                return
 
         z_valid, valid_ids = self._filter_valid_measurements(z, self.site_ids)
 
@@ -232,7 +288,12 @@ class StateEstimationNode(Node):
         x_prev = self.x.copy()
         P_prev = self.P.copy()
 
+        self.velocity_prediction = None
+        start_time = self.data.time
+        warning_counts = [self.data.warning[w].number for w in BAD_STATE_WARNINGS]
+        prediction_started = time.perf_counter()
         self.predict(n)
+        prediction_compute = time.perf_counter() - prediction_started
 
         if not np.isfinite(self.x).all():
             self.get_logger().error('Non-finite prediction; restoring previous state')
@@ -242,6 +303,14 @@ class StateEstimationNode(Node):
 
         self._check_covariance('prediction')
 
+        if self.velocity_feedback is not None and n > 0:
+            try:
+                check_prediction_advance(self.data, start_time, n * self.h, warning_counts)
+                self._capture_velocity_prediction(n, stamp, prediction_compute)
+            except ValueError as exc:
+                self.get_logger().error(f'EKF velocity reference rejected: {exc}')
+                return
+
         try:
             self.update(z_valid, valid_ids)
         except (np.linalg.LinAlgError, ValueError) as exc:
@@ -249,14 +318,43 @@ class StateEstimationNode(Node):
                 f'EKF update failed: {exc}',
                 throttle_duration_sec=1.0,
             )
+            if self.declare_parameter('motor_control_mode', 'qp_current') == 'qp_velocity_host':
+                return
 
         if not np.isfinite(self.x).all():
             self.get_logger().error('Non-finite corrected state; restoring previous state')
             self.x = x_prev
             self.P = P_prev
+            if self.declare_parameter('motor_control_mode', 'qp_current') == 'qp_velocity_host':
+                return
 
         self._check_covariance('update')
         self.publish(stamp)
+
+    def _capture_velocity_prediction(self, steps, stamp, prediction_compute):
+        started = time.perf_counter()
+        # Refresh only the scratch data: no integration, covariance update, or mutation of the EKF.
+        mujoco.mj_copyData(self._velocity_data, self.model, self.data)
+        mujoco.mj_fwdPosition(self.model, self._velocity_data)
+        mujoco.mj_fwdVelocity(self.model, self._velocity_data)
+        config = self.velocity_feedback
+        velocity = self._velocity_data.ten_velocity[config.tendon_ids].copy()
+        if not np.isfinite(velocity).all() or not np.isfinite(self.app_u).all():
+            raise ValueError('Non-finite EKF prior velocity or applied current')
+        self.velocity_prediction = {
+            'reference_source': 'ekf_prior',
+            'reference_stamp': stamp,
+            'reference_wall_time': self.measurement_wall_time,
+            'motor_ids': list(self.motor_ids),
+            'tendon_names': list(config.tendon_names),
+            'tendon_velocity_m_s': velocity,
+            'prediction_input_current_a': self.app_u.copy(),
+            'prediction_input_kind': 'qp_nominal',
+            'prediction_steps': steps,
+            'prediction_duration_s': steps * self.h,
+            'prediction_compute_s': prediction_compute,
+            'reference_extract_compute_s': time.perf_counter() - started,
+        }
 
     def _reset_covariance(self):
         self.P = np.diag(
@@ -309,6 +407,7 @@ class StateEstimationNode(Node):
                 self.app_u,
                 1,
                 self.vlimit,
+                self.tendon_friction,
             )
             # The same delta_u drives every substep: delta_x = B_total @ delta_u.
             B_total = F @ B_total + B
@@ -431,11 +530,6 @@ class StateEstimationNode(Node):
             correction[capped_indices] = (
                 np.sign(correction[capped_indices]) * self.max_joint_q_correction
             )
-        self.get_logger().info(
-            f'EKF update {self.n_updates + 1}: '
-            f'joint corrections capped for {capped_indices.size}/{nq} joints '
-            f'(limit {self.max_joint_q_correction:g} rad)'
-        )
 
         self.x = self.x + correction
 
@@ -544,12 +638,29 @@ class StateEstimationNode(Node):
                     .reshape(-1),
                 ).copy(),
             'is_valid': self.have_estimate,
+            **self._feedback_fields(),
         })
         self.diagnostics_pub.publish({
             'stamp': stamp,
             **self.prediction_diagnostics,
             **self.last_diagnostics,
+            'motor_ids': list(self.motor_ids),
+            'prediction_input_kind': ('qp_nominal' if self.motor_control_mode == 'qp_velocity_host'
+                                      else 'applied_total'),
+            'prediction_input_current_a': self.app_u.copy(),
         })
+
+    def _feedback_fields(self):
+        # Freshness metadata and the posterior snapshot the host velocity controller rolls out from.
+        if self.motor_control_mode != 'qp_velocity_host':
+            return {}
+        now = self.now()
+        return {
+            'published_at': now,
+            'measurement_age_s': now - getattr(self, 'measurement_wall_time', now),
+            'prediction_state': state_snapshot(self.model, self.data),
+            'velocity_prediction': self.velocity_prediction,
+        }
 
     def _get_state(self, d):
         return np.concatenate([
@@ -597,6 +708,8 @@ class StateEstimationNode(Node):
                 self._step_jacobians = jacobians
 
     def discrete_jacobian(self, x, u, warmstart=None):
+        if self.lin_friction is not None:
+            return self._friction_jacobian(x, u, warmstart)
         m = self.lin_model
         d = self.lin_data
 

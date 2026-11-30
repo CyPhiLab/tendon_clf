@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering
+\caption{Sensitivity of Soft ID-CLF-QP to the task-acceleration weight $w_1$, scaled from its tuned value (factor 1, Table~\ref{tab:params}); all other weights fixed. Metrics as in Table~\ref{tab:combined_benchmark}. $^{\dagger}$Not converged (SS error above 20\,mm or SS error rate above 1\,mm/s).}
+\label{tab:ablation_w1}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+& & \multicolumn{4}{c}{\textbf{SS Error (mm)}} & \multicolumn{4}{c}{\textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-10}
+\textbf{Robot} & $w_1$ & P1 & P2 & P3 & P4 & P1 & P2 & P3 & P4 \\
+\midrule
+\multirow{6}{*}{Finger} & 0 ($\times0$) & 0.19 & 0.32 & 0.23 & 1.51 & 27.13 & 8.93 & 4.87 & 2.68 \\
+ & 0.05 ($\times0.1$) & 0.19 & 0.32 & 0.24 & 1.51 & 27.19 & 8.90 & 4.88 & 2.68 \\
+ & 0.15 ($\times0.3$) & 0.19 & 0.29 & 0.24 & 1.51 & 27.10 & 9.42 & 4.86 & 2.68 \\
+ & \textbf{0.5 ($\times1$)} & 0.23 & 0.30 & 0.24 & 1.51 & 26.64 & 9.09 & 4.82 & 2.68 \\
+ & 1.5 ($\times3$) & 0.20 & 0.33 & 0.23 & 1.51 & 26.79 & 8.59 & 4.73 & 2.68 \\
+ & 5 ($\times10$) & 0.20 & 0.31 & 0.21 & 1.51 & 26.69 & 8.24 & 4.56 & 2.69 \\
+\midrule
+\multirow{6}{*}{Helix} & 0 ($\times0$) & 18.01$^{\dagger}$ & 29.67$^{\dagger}$ & 17.84$^{\dagger}$ & 18.96$^{\dagger}$ & 61.28$^{\dagger}$ & 3.65$^{\dagger}$ & 58.71$^{\dagger}$ & 33.89$^{\dagger}$ \\
+ & 0.55 ($\times0.1$) & 10.73$^{\dagger}$ & 30.81$^{\dagger}$ & 11.71$^{\dagger}$ & 13.55 & 23.82$^{\dagger}$ & 0.40$^{\dagger}$ & 30.80$^{\dagger}$ & 1.30 \\
+ & 1.65 ($\times0.3$) & 10.05$^{\dagger}$ & 7.88 & 8.42 & 12.58 & 21.04$^{\dagger}$ & 1.90 & 0.29 & 0.01 \\
+ & \textbf{5.5 ($\times1$)} & 8.54 & 8.42 & 8.75 & 11.74 & 1.20 & 1.98 & 0.25 & $<$0.01 \\
+ & 16.5 ($\times3$) & 12.46$^{\dagger}$ & 11.35$^{\dagger}$ & 12.40$^{\dagger}$ & 12.05 & 67.14$^{\dagger}$ & 2.47$^{\dagger}$ & 65.59$^{\dagger}$ & 0.02 \\
+ & 55 ($\times10$) & 13.33$^{\dagger}$ & 92.51$^{\dagger}$ & 82.83$^{\dagger}$ & 17.70$^{\dagger}$ & 96.57$^{\dagger}$ & 234.89$^{\dagger}$ & 522.53$^{\dagger}$ & 97.14$^{\dagger}$ \\
+\midrule
+\multirow{6}{*}{SpiRob} & 0 ($\times0$) & 0.21 & 0.28 & 0.69 & 0.30 & 0.88 & 2.22 & 3.01 & 2.46 \\
+ & 0.05 ($\times0.1$) & 0.19 & 0.22 & 0.66 & 0.24 & 0.91 & 2.24 & 3.02 & 2.48 \\
+ & 0.15 ($\times0.3$) & 0.14 & 0.19 & 0.60 & 0.16 & 0.92 & 2.22 & 3.05 & 2.50 \\
+ & \textbf{0.5 ($\times1$)} & 0.21 & 0.16 & 0.25 & 0.15 & 1.72 & 2.36 & 3.26 & 2.58 \\
+ & 1.5 ($\times3$) & 0.22 & 0.20 & 0.04 & 0.20 & 2.88 & 2.66 & 3.09 & 2.91 \\
+ & 5 ($\times10$) & 0.17 & 0.13 & 0.15 & 0.13 & 3.45 & 2.71 & 3.83 & 2.86 \\
+\bottomrule
+\end{tabular}}
+\end{table}

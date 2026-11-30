@@ -10,10 +10,11 @@ import mujoco
 import numpy as np
 
 from spirob_zmq.common import (INITIAL_STATE, MOTOR_STATE, SITE_MEASUREMENT, TRUE_STATE, VoltageLimit,
-                               load_model, rest_state, step_current, substeps)
+                               load_model, load_tendon_friction, rest_state, step_current, substeps)
 from spirob_zmq.pose_init import MarkerModel
 from spirob_zmq.core import Node, run_node
 from spirob_zmq import drive
+from spirob_zmq.velocity_feedback import VelocityFeedback, control_mode
 
 
 class VirtualMeasurementNode(Node):
@@ -23,6 +24,7 @@ class VirtualMeasurementNode(Node):
         # Model used as the simulated "real" plant (drive_model from the profile)
         self.model = load_model(self)
         self.n_robot = drive.robot_nq(self.model)
+        self.tendon_friction = load_tendon_friction(self, self.model)
         self.data = mujoco.MjData(self.model)
         rest_state(self, self.model, self.data)
         self.vlimit = VoltageLimit(self)
@@ -32,12 +34,15 @@ class VirtualMeasurementNode(Node):
             current_max = self.declare_parameter('init_current_max', 0.8)
             n = int(round(1.5 / self.model.opt.timestep))
             pull = -self.rng.uniform(0.0, current_max, self.model.nu)
-            step_current(self.model, self.data, pull, n, self.vlimit)
-            step_current(self.model, self.data, np.zeros(self.model.nu), n, self.vlimit)
+            step_current(self.model, self.data, pull, n, self.vlimit, self.tendon_friction)
+            step_current(self.model, self.data, np.zeros(self.model.nu), n, self.vlimit,
+                         self.tendon_friction)
             self.data.time = 0.0
             self.get_logger().info(f'random start: pulled with {np.round(pull, 2)} A, then released')
 
         self.motor_ids = list(self.declare_parameter('motor_ids', [10, 1, 2]))
+        self.velocity_feedback = (VelocityFeedback(self, self.model)
+                                  if control_mode(self) == 'qp_velocity_host' else None)
         # Motor angles for the dry-run hardware_node: tendon length change / spool radius, or the motor
         # DOFs (drive_model='motor'); pulling is negative
         self.r_spool = self.declare_parameter('r_spool', 0.04)
@@ -93,7 +98,8 @@ class VirtualMeasurementNode(Node):
 
     def _tick(self):
         # Forward dynamics for one tick
-        step_current(self.model, self.data, self.ctrl_u, self.n_substeps, self.vlimit)
+        step_current(self.model, self.data, self.ctrl_u, self.n_substeps, self.vlimit,
+                     self.tendon_friction)
         mujoco.mj_kinematics(self.model, self.data)
 
         # True site positions + additive Gaussian noise
@@ -112,6 +118,7 @@ class VirtualMeasurementNode(Node):
         stamp = self.data.time
         self.meas_pub.publish({
             'stamp': stamp,
+            'published_at': self.now(),
             'site_names': self.site_names,
             'source': 'simulated',
             'data': noisy_pos_with_missing,
@@ -120,6 +127,14 @@ class VirtualMeasurementNode(Node):
         })
 
         # Ground truth
+        feedback = {}
+        if self.velocity_feedback is not None:
+            mujoco.mj_forward(self.model, self.data)
+            config = self.velocity_feedback
+            feedback = {
+                'motor_velocity': config.sign * self.data.ten_velocity[config.tendon_ids] / config.radius,
+                'published_at': self.now(),
+            }
         self.truth_pub.publish({
             'stamp': stamp,
             'q': self.data.qpos[:self.n_robot],
@@ -129,6 +144,7 @@ class VirtualMeasurementNode(Node):
             'ee_pos': self.data.site_xpos[self.ee_site_id],
             'motor_ids': self.motor_ids,
             'motor_position': drive.motor_position(self.model, self.data, self.r_spool) - self.motor0,
+            **feedback,
         })
 
 

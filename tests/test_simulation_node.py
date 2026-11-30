@@ -53,3 +53,9 @@ def test_camera_startup_and_manual_rotation(monkeypatch, overrides, expected):
     node._update_viewer()
     assert (viewer.cam.azimuth, viewer.cam.elevation) == (70.0, -10.0)
     np.testing.assert_array_equal(viewer.cam.lookat, lookat)
+    target = np.array([-.05, .225, .15])
+    node._on_target({'position_m': target.tolist()})
+    mocap_id = node.model.body('target').mocapid[0]
+    np.testing.assert_array_equal(node.data.mocap_pos[mocap_id], target)
+    node._on_target({'position_m': [float('nan'), 0., 0.]})
+    np.testing.assert_array_equal(node.data.mocap_pos[mocap_id], target)

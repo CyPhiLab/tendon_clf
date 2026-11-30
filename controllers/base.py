@@ -6,6 +6,13 @@ from dataclasses import dataclass
 from typing import Optional
 
 
+def pd_acceleration_reference(target_acc, twist, target_vel, task_vel, Kp, Kd):
+    """Return ``a_d + Kp (x_d - x) + Kd (v_d - v)``."""
+    return (np.asarray(target_acc)
+            + float(Kp) * np.asarray(twist)
+            + float(Kd) * (np.asarray(target_vel) - np.asarray(task_vel)))
+
+
 @dataclass
 class ControllerResult:
     """Standardized return type for all controller functions"""

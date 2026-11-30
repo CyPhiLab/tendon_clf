@@ -14,10 +14,14 @@ angles (MOTOR_STATE) every tick. Pulling is negative current; the motor angle de
                 from near the rest pose.
   together      ramp all motors to together_max, hold, release: equal pulls barely bend the robot,
                 so tendon wound in that the markers do not show as bending is stretch or compression.
-
+  mechanics     pulling-only, multilevel loading/unloading of each tendon at several ramp speeds,
+                for characterizing the mechanical response.
+                mechanics_sequence='staged' loads motors in motor_ids order, retaining prior pulls,
+                then ramps all motors back to the floor. 'individual' is the default.
 Motion means the angle moved more than motion_threshold from where it was when the ramp started (a
-held motor does not move at all; slips cross this within milliseconds, creep within seconds). Any motor moving more than max_travel within a test, or past the start
-by more than max_total_travel, aborts the run (floor current, exit). Every command carries `phase`,
+held motor does not move at all; slips cross this within milliseconds, creep within seconds).
+There are no motor-angle travel cutoffs; the experiment requires operator supervision.
+Every command carries `phase`,
 and detected breakaways carry an `event`; replay_hw lists them. Positive current needs the model
 control range opened (launch.py sets actuator_ctrlrange for the sysid modes).
 """
@@ -29,10 +33,6 @@ import numpy as np
 
 from spirob_zmq.common import INITIAL_STATE, MOTOR_COMMAND, MOTOR_STATE
 from spirob_zmq.core import Node, run_node
-
-
-class Abort(Exception):
-    pass
 
 
 class CurrentProfileNode(Node):
@@ -48,8 +48,6 @@ class CurrentProfileNode(Node):
         self.fast_rate = float(p('fast_rate', 0.1))            # A/s for returns and releases
         self.motion_threshold = float(p('motion_threshold', 0.03))
         self.onset = float(p('onset_threshold', 0.005))        # rad: where a slip is taken to start
-        self.max_travel = float(p('max_travel', 0.5))
-        self.max_total_travel = float(p('max_total_travel', 1.5))
         self.hold_s = float(p('hold_s', 2.0))
         self.n_cycles = int(p('n_cycles', 3))
         self.cycle_margin = float(p('cycle_margin', 0.04))
@@ -58,6 +56,9 @@ class CurrentProfileNode(Node):
         self.together_max = float(p('together_max', -0.45))
         self.lead_s = float(p('lead_s', 2.0))
         limit = float(p('current_limit', 1.0))
+        for removed in ('max_travel', 'max_total_travel', 'mechanics_pull_travel'):
+            if p(removed) is not None:
+                self.get_logger().warn(f'{removed} is no longer used: motor-angle travel cutoffs were removed')
         if not (-limit <= self.in_max < self.floor <= 0.0 < self.out_max <= limit
                 and -limit <= self.together_max < self.floor):
             raise ValueError('need -current_limit <= in_max, together_max < floor_current <= 0 < out_max '
@@ -65,12 +66,54 @@ class CurrentProfileNode(Node):
         default = [f'{t} {i}' for i in range(n) for t in ('out', 'in', 'cycles', 'reset')] + ['together']
         self.tests = [t.split() for t in p('tests', default)]
         for t in self.tests:
-            if t[0] not in ('out', 'in', 'cycles', 'reset', 'together') or (t[0] != 'together' and
-                                                                            not 0 <= int(t[1]) < n):
+            if (not t or t[0] not in ('out', 'in', 'cycles', 'reset', 'together', 'mechanics')
+                    or (t[0] in ('together', 'mechanics') and len(t) != 1)
+                    or (t[0] not in ('together', 'mechanics')
+                        and (len(t) != 2 or not 0 <= int(t[1]) < n))):
                 raise ValueError(f'unknown test {" ".join(t)!r}')
+        self.mechanics = any(t[0] == 'mechanics' for t in self.tests)
+        self.mechanics_sequence = p('mechanics_sequence', 'individual')
+        if self.mechanics_sequence not in ('individual', 'staged'):
+            raise ValueError('mechanics_sequence must be individual or staged')
+        self.mechanics_motion_limited = p('mechanics_motion_limited', False)
+        if not isinstance(self.mechanics_motion_limited, bool):
+            raise ValueError('mechanics_motion_limited must be boolean')
+        if self.mechanics_motion_limited and not self.mechanics:
+            raise ValueError('mechanics_motion_limited requires the mechanics test')
+        if self.mechanics_sequence == 'staged' and self.mechanics_motion_limited:
+            raise ValueError('Staged mechanics cannot use mechanics_motion_limited')
+        if self.mechanics:
+            self.mechanics_levels = np.asarray(p('mechanics_levels', [-0.25, -0.4]), dtype=float)
+            self.mechanics_ramp_s = np.asarray(p('mechanics_ramp_s', [4.0, 1.0]), dtype=float)
+            self.feedback_timeout_s = float(p('feedback_timeout_s', 0.5))
+            if (self.floor >= 0 or self.mechanics_levels.ndim != 1
+                    or not self.mechanics_levels.size or not np.isfinite(self.mechanics_levels).all()
+                    or np.any(self.mechanics_levels < self.in_max)
+                    or np.any(self.mechanics_levels >= self.floor)):
+                raise ValueError('mechanics_levels must satisfy in_max <= level < floor_current < 0')
+            if (self.mechanics_ramp_s.ndim != 1 or not self.mechanics_ramp_s.size
+                    or not np.isfinite(self.mechanics_ramp_s).all()
+                    or np.any(self.mechanics_ramp_s <= 0)
+                    or not all(np.isfinite(v) and v > 0 for v in
+                               (self.hold_s, self.feedback_timeout_s))
+                    or not np.isfinite(self.lead_s) or self.lead_s < 0):
+                raise ValueError('Mechanics durations must be finite and positive')
+            rate_hz = float(p('rate_hz', 100.0))
+            if not n or not np.isfinite(rate_hz) or rate_hz <= 0:
+                raise ValueError('Mechanics profile requires motors and a finite positive rate_hz')
+            if self.mechanics_motion_limited:
+                duration = p('mechanics_post_onset_s')
+                if duration is None:
+                    raise ValueError('Motion-limited mechanics requires explicit mechanics_post_onset_s')
+                self.mechanics_post_onset_s = float(duration)
+                if (not np.isfinite(self.onset) or self.onset <= 0
+                        or not np.isfinite(self.mechanics_post_onset_s)
+                        or self.mechanics_post_onset_s <= 0):
+                    raise ValueError('onset_threshold and mechanics_post_onset_s must be finite and positive')
 
         self.u = np.full(n, self.floor)
         self.angle = np.full(n, np.nan)
+        self.feedback_time = np.full(n, -np.inf)
         self.history = [collections.deque() for _ in range(n)]   # (t, angle, u)
         self.breakaway = {}                                      # (motor index, 'in'|'out') -> A
         self.before_in = {}                                      # motor index -> angle before `in`
@@ -89,6 +132,7 @@ class CurrentProfileNode(Node):
         self.timer = self.create_timer(self.dt, self._tick)
         self.get_logger().info(f'motors {self.motor_ids}; tests: {", ".join(" ".join(t) for t in self.tests)}; '
                                f'{self.in_max} .. {self.out_max} A')
+        self.get_logger().warn('No motor-angle travel cutoffs: supervise the experiment and keep the hardware stop available')
 
     # ---- inputs -------------------------------------------------------------------------------------
     def _on_initial_state(self, msg):
@@ -98,7 +142,15 @@ class CurrentProfileNode(Node):
 
     def _on_motor_state(self, msg):
         if msg['motor_id'] in self.motor_ids:
-            self.angle[self.motor_ids.index(msg['motor_id'])] = msg['position']
+            i = self.motor_ids.index(msg['motor_id'])
+            stamp = float(msg.get('stamp', self.now()))
+            if not np.isfinite(stamp) or stamp > self.now():
+                self.get_logger().warn(f'Invalid feedback timestamp for motor {msg["motor_id"]}')
+                return
+            if stamp <= self.feedback_time[i]:
+                return
+            self.angle[i] = msg['position']
+            self.feedback_time[i] = stamp
 
     def _record(self):
         t = self.now()
@@ -227,6 +279,74 @@ class CurrentProfileNode(Node):
                     f'{np.round(self.angle - a0, 3)} rad', kind='together', current=self.together_max,
                     loaded=(a1 - a0).tolist(), released=(self.angle - a0).tolist())
 
+    def _motion_limited_pull(self, i, level, ramp_s, label):
+        started = self.now()
+        onset_time = None
+        rate = (self.floor - level) / ramp_s
+        while True:
+            now = self.now()
+            travel = np.abs(self.angle - self.test_start)
+            if onset_time is None and self.test_start[i] - self.angle[i] >= self.onset:
+                onset_time = now
+                self._event(f'motor {self.motor_ids[i]}: motion onset at {self.u[i]:+.3f} A',
+                            kind='mechanics_onset', motor_id=self.motor_ids[i], current=float(self.u[i]))
+            if onset_time is not None:
+                if now - onset_time >= self.mechanics_post_onset_s:
+                    reason = 'post_onset_time'
+                    break
+                self.phase = f'{label} post_onset'
+            else:
+                if now - started >= ramp_s + self.hold_s:
+                    reason = 'no_motion'
+                    break
+                self.phase = f'{label} load' if self.u[i] > level else f'{label} hold'
+                self.u[i] = max(level, self.u[i] - rate * self.dt)
+            yield
+        self.u[:] = self.floor
+        self._event(f'motor {self.motor_ids[i]}: pull ended ({reason}); returning to floor',
+                    kind='mechanics_release', motor_id=self.motor_ids[i], reason=reason,
+                    travel=travel.tolist())
+
+    def test_mechanics(self):
+        if self.mechanics_sequence == 'staged':
+            yield from self._staged_mechanics()
+            return
+        for i in range(len(self.motor_ids)):
+            for ramp_s in self.mechanics_ramp_s:
+                for level in self.mechanics_levels:
+                    self.test_start = self.angle.copy()
+                    rate = (self.floor - level) / ramp_s
+                    label = f'mechanics {i} {level:g}A {ramp_s:g}s'
+                    if self.mechanics_motion_limited:
+                        yield from self._motion_limited_pull(i, level, ramp_s, label)
+                    else:
+                        self.phase = f'{label} load'
+                        yield from self.ramp([i], level, rate)
+                        self.phase = f'{label} hold'
+                        yield from self.hold(self.hold_s)
+                        self.phase = f'{label} unload'
+                        yield from self.ramp([i], self.floor, rate)
+                    self.phase = f'{label} recover'
+                    yield from self.hold(self.hold_s)
+        self._event('mechanics excitation finished', kind='mechanics')
+
+    def _staged_mechanics(self):
+        for ramp_s in self.mechanics_ramp_s:
+            for level in self.mechanics_levels:
+                self.test_start = self.angle.copy()
+                rate = (self.floor - level) / ramp_s
+                label = f'mechanics staged {level:g}A {ramp_s:g}s'
+                for i, motor in enumerate(self.motor_ids):
+                    self.phase = f'{label} motor {motor} load'
+                    yield from self.ramp([i], level, rate)
+                    self.phase = f'{label} motor {motor} hold'
+                    yield from self.hold(self.hold_s)
+                self.phase = f'{label} unload_all'
+                yield from self.ramp(list(range(len(self.motor_ids))), self.floor, rate)
+                self.phase = f'{label} recover'
+                yield from self.hold(self.hold_s)
+        self._event('staged mechanics excitation finished', kind='mechanics')
+
     def _sequence(self):
         self.phase = 'lead'
         yield from self.hold(self.lead_s)
@@ -234,8 +354,8 @@ class CurrentProfileNode(Node):
             self.phase = ' '.join(t)
             self.get_logger().info(f't={self.now() - self.start:6.1f} s  {self.phase}')
             self.test_start = self.angle.copy()
-            if t[0] == 'together':
-                yield from self.test_together()
+            if t[0] in ('together', 'mechanics'):
+                yield from getattr(self, f'test_{t[0]}')()
             else:
                 yield from getattr(self, f'test_{t[0]}')(int(t[1]))
 
@@ -244,6 +364,16 @@ class CurrentProfileNode(Node):
         if self.finished:
             self._send('done')
             return
+        if self.mechanics and self.start is not None:
+            invalid = (not np.isfinite(self.angle).all()
+                       or np.any(self.now() - self.feedback_time > self.feedback_timeout_s))
+            if invalid:
+                self.u[:] = self.floor
+                if self.start_angle is not None or self.now() - self.start > self.feedback_timeout_s:
+                    self._finish('ABORTED: missing, invalid, or stale motor feedback')
+                else:
+                    self._send('wait')
+                return
         if self.start is None or np.isnan(self.angle).any():
             self._send('wait')
             return
@@ -252,17 +382,9 @@ class CurrentProfileNode(Node):
             self.test_start = self.angle.copy()
         self._record()
         try:
-            travel = np.abs(self.angle - self.test_start)
-            total = np.abs(self.angle - self.start_angle)
-            if travel.max() > self.max_travel or total.max() > self.max_total_travel:
-                raise Abort(f'motor travel {np.round(self.angle - self.test_start, 3)} rad in this test, '
-                            f'{np.round(self.angle - self.start_angle, 3)} rad since the start')
             next(self.run)
         except StopIteration:
             self._finish('tests finished')
-            return
-        except Abort as exc:
-            self._finish(f'ABORTED: {exc}')
             return
         np.clip(self.u, self.in_max, self.out_max, out=self.u)
         self._send(self.phase)
@@ -270,6 +392,8 @@ class CurrentProfileNode(Node):
     def _finish(self, why):
         self.finished = True
         self.u[:] = self.floor
+        if self.mechanics:
+            self._event(why, kind='finish', aborted=why.startswith('ABORTED'))
         self._send('done')
         self.get_logger().info(why)
         for text in self.events:

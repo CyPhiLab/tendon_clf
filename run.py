@@ -21,9 +21,12 @@ if __name__ == "__main__":
                                                                              'clf_qp', 
                                                                              'uosc'], help='Controller type to use')
     parser.add_argument('--robot', type=str, default='helix', choices=['helix', 'tendon', 'spirob_horz'], help='Robot to simulate')
-    parser.add_argument('--experiment', type=str, default='set', choices=['set', 'tracking'], help='Experiment name')
+    parser.add_argument('--experiment', type=str, default='sequence',
+                        choices=['set', 'sequence', 'tracking'],
+                        help='Experiment: single set point, sequential set points, or trajectory')
     parser.add_argument('--target_pos', type=str, default='pos4', choices=['pos1', 'pos2', 'pos3', 'pos4'], help='Target position for the end-effector')
-    parser.add_argument('--sim_duration', type=float, default=10.0, help='Duration of the simulation in seconds')
+    parser.add_argument('--sim_duration', type=float, default=10.0,
+                        help='Duration for single-target set runs; sequence runs use four 20-second holds')
     parser.add_argument('--omega', type=str, default='omg1',
                         choices=['omg1', 'omg2', 'omg3', 'omg4', 'omg5', 'sweep'],
                         help="Selected omega for the trajectory. 'sweep' is the spirob_horz "
@@ -36,6 +39,9 @@ if __name__ == "__main__":
     parser.add_argument('--timestep', type=float, default=None,
                         help='Override the integration timestep in seconds (also the control '
                              'rate). Defaults to the model file\'s value')
+    parser.add_argument('--full-id', action='store_true',
+                        help='id_clf_qp only: enforce all rows of the transformed inverse dynamics '
+                             '(actuated and unactuated) as hard constraints instead of only the actuated rows')
     parser.add_argument('--record-video', action='store_true', help='Record simulation as MP4 video')
     parser.add_argument('--video-fps', type=int, default=30, help='Frames per second for recorded video')
     parser.add_argument('--verbose', action='store_true', help='Print detailed system information')
@@ -52,7 +58,13 @@ if __name__ == "__main__":
     # Print system info if requested
     if args.verbose:
         print(f"Running: {args.robot} robot with {args.control} controller")
-        print(f"Experiment: {args.experiment}, Target: {args.target_pos if args.experiment == 'set' else 'trajectory'}")
+        if args.experiment == 'set':
+            experiment_detail = f"Target: {args.target_pos}"
+        elif args.experiment == 'sequence':
+            experiment_detail = "Four clockwise set points, 20 seconds each"
+        else:
+            experiment_detail = "trajectory"
+        print(f"Experiment: {args.experiment}, {experiment_detail}")
     
     # Record start time for performance measurement
     start_time = time.time()
@@ -69,7 +81,8 @@ if __name__ == "__main__":
                             record_video=args.record_video,
                             video_fps=args.video_fps,
                             sweep_omega=sweep_omega,
-                            timestep=args.timestep)
+                            timestep=args.timestep,
+                            full_id=args.full_id or None)
     
     # Record end time and add runtime data to results
     end_time = time.time()

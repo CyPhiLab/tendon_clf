@@ -1,0 +1,298 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mujoco model="helix_3_tendons_tip_12">
+  <compiler angle="radian" meshdir="meshes/" autolimits="true"/>
+  <option timestep="0.001" gravity="0 0 -9.81" cone="elliptic" integrator="implicitfast">
+    <!-- <flag contact="disable"/> -->
+  </option>
+  <asset>
+    <mesh name="helix_sim_1_1" file="helix_sim_1_1.stl"/>
+    <mesh name="helix_sim_1_2" file="helix_sim_1_2.stl"/>
+    <mesh name="helix_sim_1_4" file="helix_sim_1_4.stl"/>
+    <mesh name="helix_sim_1_3" file="helix_sim_1_3.stl"/>
+  <mesh name="plate1" file="plate1.stl"/>
+    <mesh name="plate2" file="plate2.stl"/>
+    </asset>
+
+  <default>
+    <default class="onshape">
+      <!-- <position kp="50" dampratio="1"/> -->
+      <!-- armature regularises the mass matrix against the gear=43.478 tendon drive;
+           without it the limits yield and segments pass through each other under grasp -->
+      <joint frictionloss="0.001" armature="0.0008" solreflimit="0.01 1" solimplimit="0.95 0.99 0.001"/>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <!-- Increase contact stiffness / make contacts stiffer: reduce solref[0], tighten solimp,  solref="0.005 1" solimp="0.9 0.99 0.001"-->
+        <geom group="3" contype="1" conaffinity="1"/>
+      </default>
+    </default>
+  </default>
+
+  <worldbody>
+    <geom pos="0 0 0.7" quat="0 -1 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_1"/>
+    <body name="helix_sim_1_2" pos="0 0 0.68" quat="0.707107 0.707107 0 0">
+      <site name="safe_1" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+      <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+      <joint type="hinge" name="1" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+      <joint type="hinge" name="lat1" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+      <joint type="slide" limited="true" range="0 0.1" name="comp1" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+      <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+      <body name="med_plate" pos="0 -0.02 0">
+        <site name="safe_2" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+        <inertial pos="4.62948e-07 -0.0259027 1.62246e-08" quat="0.499999 0.499999 0.500001 0.500001" mass="0.090246" diaginertia="0.000108352 6.56865e-05 6.56854e-05"/>
+        <joint type="hinge" name="2" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+        <joint type="hinge" name="lat2" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+        <joint type="slide" limited="true" range="0 0.1" name="comp2" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+        <geom pos="0 0.0375 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_4"/>
+        <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_3"/>
+        <body name="helix_sim_1_2_2" pos="0 -0.0525 0" quat="1 0 0 0">
+          <site name="safe_3" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+          <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+          <joint type="hinge" name="3" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+          <joint type="hinge" name="lat3" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+          <joint type="slide" limited="true" range="0 0.1" name="comp3" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+          <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+          <body name="med_plate_2" pos="0 -0.02 0" quat="1 0 0 0">
+            <site name="safe_4" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+            <inertial pos="4.62948e-07 -0.0259027 1.62246e-08" quat="0.499999 0.499999 0.500001 0.500001" mass="0.090246" diaginertia="0.000108352 6.56865e-05 6.56854e-05"/>
+            <joint type="hinge" name="4" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+            <joint type="hinge" name="lat4" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+            <joint type="slide" limited="true" range="0 0.1" name="comp4" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+            <geom pos="0 0.0375 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_4"/>
+            <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_3"/>
+            <body name="helix_sim_1_2_3" pos="0 -0.0525 0" quat="1 0 0 0">
+              <site name="safe_5" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+              <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+              <joint type="hinge" name="5" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+              <joint type="hinge" name="lat5" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+              <joint type="slide" limited="true" range="0 0.1" name="comp5" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+              <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+              <body name="med_plate_3" pos="0 -0.02 0">
+                <site name="safe_6" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                <inertial pos="4.62948e-07 -0.0259027 1.62246e-08" quat="0.499999 0.499999 0.500001 0.500001" mass="0.090246" diaginertia="0.000108352 6.56865e-05 6.56854e-05"/>
+                <joint type="hinge" name="6" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                <joint type="hinge" name="lat6" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                <joint type="slide" limited="true" range="0 0.1" name="comp6" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                <geom pos="0 0.0375 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_4"/>
+                <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_3"/>
+                <body name="helix_sim_1_2_4" pos="0 -0.0525 0">
+                  <site name="safe_7" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                  <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+                  <joint type="hinge" name="7" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                  <joint type="hinge" name="lat7" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                  <joint type="slide" limited="true" range="0 0.1" name="comp7" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                  <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+                  <body name="med_plate_4" pos="0 -0.02 0">
+                    <site name="safe_8" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                    <inertial pos="4.62948e-07 -0.0259027 1.62246e-08" quat="0.499999 0.499999 0.500001 0.500001" mass="0.090246" diaginertia="0.000108352 6.56865e-05 6.56854e-05"/>
+                    <joint type="hinge" name="8" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                    <joint type="hinge" name="lat8" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                    <joint type="slide" limited="true" range="0 0.1" name="comp8" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                    <geom pos="0 0.0375 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_4"/>
+                    <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_3"/>
+                    <body name="helix_sim_1_2_5" pos="0 -0.0525 0" quat="1 0 0 0">
+                      <site name="safe_9" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                      <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+                      <joint type="hinge" name="9" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                      <joint type="hinge" name="lat9" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                      <joint type="slide" limited="true" range="0 0.1" name="comp9" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                      <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+                      <body name="med_plate_5" pos="0 -0.02 0" quat="1 0 0 0">
+                        <site name="safe_10" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                        <inertial pos="4.62948e-07 -0.0259027 1.62246e-08" quat="0.499999 0.499999 0.500001 0.500001" mass="0.090246" diaginertia="0.000108352 6.56865e-05 6.56854e-05"/>
+                        <joint type="hinge" name="10" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                        <joint type="hinge" name="lat10" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                        <joint type="slide" limited="true" range="0 0.1" name="comp10" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                        <geom pos="0 0.0375 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_4"/>
+                        <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_3"/>
+                        <body name="helix_sim_1_2_6" pos="0 -0.0525 0" quat="1 0 0 0">
+                          <site name="safe_11" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                          <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+                          <joint type="hinge" name="11" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                          <joint type="hinge" name="lat11" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                          <joint type="slide" limited="true" range="0 0.1" name="comp11" pos="0 0 0" axis="0 1 0" stiffness="124.44" damping="60" springref="0"/>
+                          <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_2"/>
+                          <body name="end_cap_2" pos="0 -0.02 0" quat="0 1 0 0">
+                            <site name="safe_12" rgba="0.782353 0.133333 0.37255 1" size="0.001" group="1"/>
+                            <inertial pos="2.43618e-08 -0.0100007 -1.11881e-09" quat="0.707107 0 0 0.707107" mass="0.00971217" diaginertia="6.67843e-06 3.65105e-06 3.65105e-06"/>
+                            <site name="ee_cog" pos="2.43618e-08 -0.0100007 -1.11881e-09"/>
+                            <joint type="hinge" name="12" pos="0 0 0" axis="0 0 1" stiffness="0.008" damping="1.0"/>
+                            <joint type="hinge" name="lat12" pos="0 0 0" axis="1 0 0" stiffness="0.008" damping="1.0"/>
+                            <joint type="slide" limited="true" range="0 0.1" name="comp12" pos="0 0 0" axis="0 -1 0" stiffness="124.44" damping="60" springref="0"/>
+                            <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.782353 0.133333 0.37255 1" mesh="helix_sim_1_1"/>
+                            <body name="attachment" pos="0.0 0.04 0.0" quat="0 0 0 1">
+                              <site name="ee" rgba="1 1 0 1" size="0.006" group="1"/>
+                            </body>
+                          <geom pos="0 0.02 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate1" contype="0" conaffinity="0" group="2"/>
+                            <site name="cable_tip_1" pos="0.0175919 -0.0010000 -0.0302621" size="0.003" group="0" type="sphere" rgba="0.4 0.85 0.35 1"/><site name="cable_tip_2" pos="0.0175901 -0.0010000 0.0303596" size="0.003" group="0" type="sphere" rgba="0.4 0.85 0.35 1"/><site name="cable_tip_3" pos="-0.0349081 -0.0010000 0.0000488" size="0.003" group="0" type="sphere" rgba="0.4 0.85 0.35 1"/></body>
+                          <site name="cable_m3_1_g11_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                          <site name="cable_m3_1_g11_exit" pos="0.0175919 -0.0190000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                          <site name="cable_m3_2_g11_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                          <site name="cable_m3_2_g11_exit" pos="0.0175901 -0.0190000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                          <site name="cable_m3_3_g11_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                          <site name="cable_m3_3_g11_exit" pos="-0.0349081 -0.0190000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        </body>
+                        <site name="cable_m3_1_g10_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        <site name="cable_m3_1_g10_exit" pos="0.0175919 -0.0315000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        <site name="cable_m3_2_g10_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        <site name="cable_m3_2_g10_exit" pos="0.0175901 -0.0315000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        <site name="cable_m3_3_g10_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                        <site name="cable_m3_3_g10_exit" pos="-0.0349081 -0.0315000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate2" contype="0" conaffinity="0" group="2"/>
+                        </body>
+                      <site name="cable_m3_1_g9_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <site name="cable_m3_1_g9_exit" pos="0.0175919 0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <site name="cable_m3_2_g9_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <site name="cable_m3_2_g9_exit" pos="0.0175901 0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <site name="cable_m3_3_g9_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                      <site name="cable_m3_3_g9_exit" pos="-0.0349081 0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    </body>
+                    <site name="cable_m3_1_g8_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m3_1_g8_exit" pos="0.0175919 -0.0315000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m3_2_g8_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m3_2_g8_exit" pos="0.0175901 -0.0315000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m3_3_g8_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m3_3_g8_exit" pos="-0.0349081 -0.0315000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                    <site name="cable_m2_1_g8_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                    <site name="cable_m2_1_g8_exit" pos="-0.0059875 -0.0515000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                    <site name="cable_m2_2_g8_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                    <site name="cable_m2_2_g8_exit" pos="0.0329812 -0.0515000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                    <site name="cable_m2_3_g8_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                    <site name="cable_m2_3_g8_exit" pos="-0.0267196 -0.0515000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate2" contype="0" conaffinity="0" group="2"/>
+                    </body>
+                  <site name="cable_m3_1_g7_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m3_1_g7_exit" pos="0.0175919 0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m3_2_g7_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m3_2_g7_exit" pos="0.0175901 0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m3_3_g7_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m3_3_g7_exit" pos="-0.0349081 0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                  <site name="cable_m2_1_g7_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <site name="cable_m2_1_g7_exit" pos="-0.0059875 0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <site name="cable_m2_2_g7_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <site name="cable_m2_2_g7_exit" pos="0.0329812 0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <site name="cable_m2_3_g7_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                  <site name="cable_m2_3_g7_exit" pos="-0.0267196 0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                </body>
+                <site name="cable_m3_1_g6_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m3_1_g6_exit" pos="0.0175919 -0.0315000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m3_2_g6_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m3_2_g6_exit" pos="0.0175901 -0.0315000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m3_3_g6_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m3_3_g6_exit" pos="-0.0349081 -0.0315000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+                <site name="cable_m2_1_g6_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                <site name="cable_m2_1_g6_exit" pos="-0.0059875 -0.0315000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                <site name="cable_m2_2_g6_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                <site name="cable_m2_2_g6_exit" pos="0.0329812 -0.0315000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                <site name="cable_m2_3_g6_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+                <site name="cable_m2_3_g6_exit" pos="-0.0267196 -0.0315000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate2" contype="0" conaffinity="0" group="2"/>
+                </body>
+              <site name="cable_m2_1_g5_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m2_1_g5_exit" pos="-0.0059875 0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m2_2_g5_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m2_2_g5_exit" pos="0.0329812 0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m2_3_g5_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m2_3_g5_exit" pos="-0.0267196 0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+              <site name="cable_m3_1_g5_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+              <site name="cable_m3_1_g5_exit" pos="0.0175919 0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+              <site name="cable_m3_2_g5_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+              <site name="cable_m3_2_g5_exit" pos="0.0175901 0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+              <site name="cable_m3_3_g5_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+              <site name="cable_m3_3_g5_exit" pos="-0.0349081 0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            </body>
+            <site name="cable_m2_1_g4_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m2_1_g4_exit" pos="-0.0059875 -0.0315000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m2_2_g4_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m2_2_g4_exit" pos="0.0329812 -0.0315000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m2_3_g4_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m2_3_g4_exit" pos="-0.0267196 -0.0315000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+            <site name="cable_m3_1_g4_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m3_1_g4_exit" pos="0.0175919 -0.0315000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m3_2_g4_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m3_2_g4_exit" pos="0.0175901 -0.0315000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m3_3_g4_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m3_3_g4_exit" pos="-0.0349081 -0.0315000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+            <site name="cable_m1_1_g4_entry" pos="-0.0267214 -0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+            <site name="cable_m1_1_g4_exit" pos="-0.0267214 -0.0515000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+            <site name="cable_m1_2_g4_entry" pos="0.0329812 -0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+            <site name="cable_m1_2_g4_exit" pos="0.0329812 -0.0515000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+            <site name="cable_m1_3_g4_entry" pos="-0.0059858 -0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+            <site name="cable_m1_3_g4_exit" pos="-0.0059858 -0.0515000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate2" contype="0" conaffinity="0" group="2"/>
+            </body>
+          <site name="cable_m2_1_g3_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m2_1_g3_exit" pos="-0.0059875 0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m2_2_g3_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m2_2_g3_exit" pos="0.0329812 0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m2_3_g3_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m2_3_g3_exit" pos="-0.0267196 0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+          <site name="cable_m3_1_g3_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m3_1_g3_exit" pos="0.0175919 0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m3_2_g3_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m3_2_g3_exit" pos="0.0175901 0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m3_3_g3_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m3_3_g3_exit" pos="-0.0349081 0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+          <site name="cable_m1_1_g3_entry" pos="-0.0267214 -0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <site name="cable_m1_1_g3_exit" pos="-0.0267214 0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <site name="cable_m1_2_g3_entry" pos="0.0329812 -0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <site name="cable_m1_2_g3_exit" pos="0.0329812 0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <site name="cable_m1_3_g3_entry" pos="-0.0059858 -0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+          <site name="cable_m1_3_g3_exit" pos="-0.0059858 0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        </body>
+        <site name="cable_m1_1_g2_entry" pos="-0.0267214 -0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m1_1_g2_exit" pos="-0.0267214 -0.0315000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m1_2_g2_entry" pos="0.0329812 -0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m1_2_g2_exit" pos="0.0329812 -0.0315000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m1_3_g2_entry" pos="-0.0059858 -0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m1_3_g2_exit" pos="-0.0059858 -0.0315000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+        <site name="cable_m2_1_g2_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m2_1_g2_exit" pos="-0.0059875 -0.0315000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m2_2_g2_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m2_2_g2_exit" pos="0.0329812 -0.0315000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m2_3_g2_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m2_3_g2_exit" pos="-0.0267196 -0.0315000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+        <site name="cable_m3_1_g2_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+        <site name="cable_m3_1_g2_exit" pos="0.0175919 -0.0315000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+        <site name="cable_m3_2_g2_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+        <site name="cable_m3_2_g2_exit" pos="0.0175901 -0.0315000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+        <site name="cable_m3_3_g2_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+        <site name="cable_m3_3_g2_exit" pos="-0.0349081 -0.0315000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <geom pos="0 0.04 0" quat="0.707107 0.707107 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate2" contype="0" conaffinity="0" group="2"/>
+        </body>
+      <site name="cable_m1_1_g1_entry" pos="-0.0267214 -0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m1_1_g1_exit" pos="-0.0267214 0.0010000 0.0224489" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m1_2_g1_entry" pos="0.0329812 -0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m1_2_g1_exit" pos="0.0329812 0.0010000 0.0119219" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m1_3_g1_entry" pos="-0.0059858 -0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m1_3_g1_exit" pos="-0.0059858 0.0010000 -0.0345170" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+      <site name="cable_m2_1_g1_entry" pos="-0.0059875 -0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m2_1_g1_exit" pos="-0.0059875 0.0010000 0.0344196" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m2_2_g1_entry" pos="0.0329812 -0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m2_2_g1_exit" pos="0.0329812 0.0010000 -0.0120195" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m2_3_g1_entry" pos="-0.0267196 -0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m2_3_g1_exit" pos="-0.0267196 0.0010000 -0.0225463" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+      <site name="cable_m3_1_g1_entry" pos="0.0175919 -0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <site name="cable_m3_1_g1_exit" pos="0.0175919 0.0010000 0.0302621" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <site name="cable_m3_2_g1_entry" pos="0.0175901 -0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <site name="cable_m3_2_g1_exit" pos="0.0175901 0.0010000 -0.0303596" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <site name="cable_m3_3_g1_entry" pos="-0.0349081 -0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+      <site name="cable_m3_3_g1_exit" pos="-0.0349081 0.0010000 -0.0000488" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+    </body>
+    <site name="cable_base_m1_1" pos="-0.0267214 -0.0224489 0.7000" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+    <site name="cable_base_m1_2" pos="0.0329812 -0.0119219 0.70000" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+    <site name="cable_base_m1_3" pos="-0.0059858 0.0345170 0.70000" size="0.003" group="0" type="sphere" rgba="0.1 0.85 1 1"/>
+    <site name="cable_base_m2_1" pos="-0.0059875 -0.0344196 0.70000" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+    <site name="cable_base_m2_2" pos="0.0329812 0.0120195 0.70000" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+    <site name="cable_base_m2_3" pos="-0.0267196 0.0225463 0.70000" size="0.003" group="0" type="sphere" rgba="1 0.65 0.1 1"/>
+    <site name="cable_base_m3_1" pos="0.0175919 -0.0302621 0.70000" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+    <site name="cable_base_m3_2" pos="0.0175901 0.0303596 0.70000" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+    <site name="cable_base_m3_3" pos="-0.0349081 0.0000488 0.70000" size="0.003" group="0" type="sphere" rgba="0.35 1 0.3 1"/>
+  <geom pos="0 0 0.7" quat="0 -1 0 0" type="mesh" rgba="0.72745 0.782353 0.701961 1" mesh="plate1" contype="0" conaffinity="0" group="2"/>
+    </worldbody>
+  <tendon>
+    <spatial name="full_length_cable1" width="0.0015" rgba="0.4 0.85 0.35 1"><site site="cable_base_m3_1"/><site site="cable_m3_1_g1_entry"/><site site="cable_m3_1_g1_exit"/><site site="cable_m3_1_g2_entry"/><site site="cable_m3_1_g2_exit"/><site site="cable_m3_1_g3_entry"/><site site="cable_m3_1_g3_exit"/><site site="cable_m3_1_g4_entry"/><site site="cable_m3_1_g4_exit"/><site site="cable_m3_1_g5_entry"/><site site="cable_m3_1_g5_exit"/><site site="cable_m3_1_g6_entry"/><site site="cable_m3_1_g6_exit"/><site site="cable_m3_1_g7_entry"/><site site="cable_m3_1_g7_exit"/><site site="cable_m3_1_g8_entry"/><site site="cable_m3_1_g8_exit"/><site site="cable_m3_1_g9_entry"/><site site="cable_m3_1_g9_exit"/><site site="cable_m3_1_g10_entry"/><site site="cable_m3_1_g10_exit"/><site site="cable_m3_1_g11_entry"/><site site="cable_m3_1_g11_exit"/><site site="cable_tip_1"/></spatial><spatial name="full_length_cable2" width="0.0015" rgba="0.4 0.85 0.35 1"><site site="cable_base_m3_2"/><site site="cable_m3_2_g1_entry"/><site site="cable_m3_2_g1_exit"/><site site="cable_m3_2_g2_entry"/><site site="cable_m3_2_g2_exit"/><site site="cable_m3_2_g3_entry"/><site site="cable_m3_2_g3_exit"/><site site="cable_m3_2_g4_entry"/><site site="cable_m3_2_g4_exit"/><site site="cable_m3_2_g5_entry"/><site site="cable_m3_2_g5_exit"/><site site="cable_m3_2_g6_entry"/><site site="cable_m3_2_g6_exit"/><site site="cable_m3_2_g7_entry"/><site site="cable_m3_2_g7_exit"/><site site="cable_m3_2_g8_entry"/><site site="cable_m3_2_g8_exit"/><site site="cable_m3_2_g9_entry"/><site site="cable_m3_2_g9_exit"/><site site="cable_m3_2_g10_entry"/><site site="cable_m3_2_g10_exit"/><site site="cable_m3_2_g11_entry"/><site site="cable_m3_2_g11_exit"/><site site="cable_tip_2"/></spatial><spatial name="full_length_cable3" width="0.0015" rgba="0.4 0.85 0.35 1"><site site="cable_base_m3_3"/><site site="cable_m3_3_g1_entry"/><site site="cable_m3_3_g1_exit"/><site site="cable_m3_3_g2_entry"/><site site="cable_m3_3_g2_exit"/><site site="cable_m3_3_g3_entry"/><site site="cable_m3_3_g3_exit"/><site site="cable_m3_3_g4_entry"/><site site="cable_m3_3_g4_exit"/><site site="cable_m3_3_g5_entry"/><site site="cable_m3_3_g5_exit"/><site site="cable_m3_3_g6_entry"/><site site="cable_m3_3_g6_exit"/><site site="cable_m3_3_g7_entry"/><site site="cable_m3_3_g7_exit"/><site site="cable_m3_3_g8_entry"/><site site="cable_m3_3_g8_exit"/><site site="cable_m3_3_g9_entry"/><site site="cable_m3_3_g9_exit"/><site site="cable_m3_3_g10_entry"/><site site="cable_m3_3_g10_exit"/><site site="cable_m3_3_g11_entry"/><site site="cable_m3_3_g11_exit"/><site site="cable_tip_3"/></spatial></tendon>
+  <actuator>
+    <motor name="motor_1" tendon="full_length_cable1" ctrllimited="true" gear="31.75" ctrlrange="-2 0"/><motor name="motor_2" tendon="full_length_cable2" ctrllimited="true" gear="31.75" ctrlrange="-2 0"/><motor name="motor_3" tendon="full_length_cable3" ctrllimited="true" gear="31.75" ctrlrange="-2 0"/></actuator>
+</mujoco>

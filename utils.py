@@ -1,4 +1,6 @@
+import json
 import time
+from pathlib import Path
 
 import mujoco
 import mujoco.viewer
@@ -12,6 +14,7 @@ from controllers import (ControllerResult, IDCLFQPController, ImpedanceControlle
 
 # Import Robot class
 from robot import Robot, SPIROB_HORZ_BASE_HEIGHT
+from sequence_targets import SEQUENCE_HOLD_SECONDS, SEQUENCE_TARGETS
 
 # spirob_horz reaches horizontally into -x from a base raised to
 # SPIROB_HORZ_BASE_HEIGHT, so its targets ride a circle in the y-z plane rather
@@ -26,6 +29,47 @@ from robot import Robot, SPIROB_HORZ_BASE_HEIGHT
 SPIROB_HORZ_TARGET_X = -0.30                    # depth of the target plane
 SPIROB_HORZ_TARGET_Z = SPIROB_HORZ_BASE_HEIGHT - 0.03   # centre height
 SPIROB_HORZ_TARGET_R = 0.08                     # circle radius
+
+
+def _configure_robot_camera(camera, model, model_name):
+    """Apply the saved spirob_clf.py camera pose, or its startup default."""
+    view_path = Path("results/camera_views") / f"{model_name}.json"
+    if view_path.exists():
+        with view_path.open() as source:
+            view = json.load(source)
+        camera.type = mujoco.mjtCamera.mjCAMERA_FREE
+        camera.azimuth = float(view["azimuth"])
+        camera.elevation = float(view["elevation"])
+        camera.distance = float(view["distance"])
+        camera.lookat[:] = np.asarray(view["lookat"], dtype=float)
+        return
+
+    if model_name == "helix":
+        camera_id = mujoco.mj_name2id(
+            model, mujoco.mjtObj.mjOBJ_CAMERA, "ortho_side")
+        if camera_id >= 0:
+            camera.type = mujoco.mjtCamera.mjCAMERA_FIXED
+            camera.fixedcamid = camera_id
+            return
+
+    mujoco.mjv_defaultFreeCamera(model, camera)
+    camera.type = mujoco.mjtCamera.mjCAMERA_FREE
+    if model_name == "spirob_horz":
+        camera.azimuth = 0.0
+        camera.elevation = -20.0
+        azimuth = np.deg2rad(camera.azimuth)
+        camera.lookat[:] += 0.08 * np.array(
+            [-np.sin(azimuth), np.cos(azimuth), 0.0])
+    elif model_name == "tendon":
+        camera.lookat[:] = [0.10, 0.0, 0.05]
+        camera.distance = 0.8
+        camera.azimuth = 90.0
+        camera.elevation = 0.0
+    else:
+        camera.lookat[:] = [0.0, 0.0, 0.36]
+        camera.distance = 1.2
+        camera.azimuth = 90.0
+        camera.elevation = -20.0
 
 # --- horizontal sweep demo ('--omega sweep') --------------------------------
 # An arc swept about the base's vertical axis, at the radius of the arm's own
@@ -216,18 +260,22 @@ def set_target(target_pos, model_name):
 
     return targets[target_pos]
 
-def _create_log_arrays(num_steps, control_scheme, experiment, nu):
+def _create_log_arrays(num_steps, control_scheme, experiment, nu, nv):
     """Pre-allocate logging arrays based on what we actually need"""
     logs = {
         'time': np.zeros(num_steps),
         'sim_time': np.zeros(num_steps), 
         'task_error': np.zeros(num_steps),
         'ctrl_time': np.zeros(num_steps),
-        'u': np.zeros((num_steps, nu))
+        'u': np.zeros((num_steps, nu)),
+        'qvel': np.zeros((num_steps, nv)),   # generalized (joint) velocities, data.qvel
     }
     
     if control_scheme == 'id_clf_qp':
         logs['V'] = np.zeros(num_steps)
+
+    if experiment == 'sequence':
+        logs['setpoint_index'] = np.zeros(num_steps, dtype=int)
     
     # if experiment == 'tracking':
     logs['x'] = np.zeros((num_steps, 3))
@@ -235,26 +283,35 @@ def _create_log_arrays(num_steps, control_scheme, experiment, nu):
     
     return logs
 
-def _log_simulation_data(logs, log_idx, data, control_scheme, experiment, result, t, ctrl_t, target):
+def _log_simulation_data(logs, log_idx, data, control_scheme, experiment, result,
+                         t, ctrl_t, target, task_site_name):
     """Log simulation data into pre-allocated arrays."""
     logs['time'][log_idx] = t
     logs['ctrl_time'][log_idx] = ctrl_t
     logs['sim_time'][log_idx] = data.time
     logs['task_error'][log_idx] = result.task_error
     logs['u'][log_idx] = result.control_input.squeeze()
+    logs['qvel'][log_idx] = data.qvel
 
     if control_scheme == 'id_clf_qp' and result.lyapunov_value is not None:
         logs['V'][log_idx] = result.lyapunov_value
         
     if experiment == 'tracking':
-        logs['x'][log_idx] = data.site("ee").xpos
+        logs['x'][log_idx] = data.site(task_site_name).xpos
         logs['xd'][log_idx] = target["pos"]
 
-    if experiment == 'set':
-        logs['x'][log_idx] = data.site("ee").xpos
+    if experiment in ('set', 'sequence'):
+        logs['x'][log_idx] = data.site(task_site_name).xpos
         logs['xd'][log_idx] = target
+        if experiment == 'sequence':
+            logs['setpoint_index'][log_idx] = min(
+                int(max(t, 0.0) / SEQUENCE_HOLD_SECONDS),
+                3) + 1
 
-def simulate_model(headless=False, control_scheme=None, target_pos=None, controller=None, experiment=None, model_name=None, sim_duration=10.0, omega='omg1', record_video=False, video_fps=30, sweep_omega=None, timestep=None):
+def simulate_model(headless=False, control_scheme=None, target_pos=None, controller=None,
+                   experiment=None, model_name=None, sim_duration=10.0,
+                   omega='omg1', record_video=False, video_fps=30,
+                   sweep_omega=None, timestep=None, beta=None, full_id=None):
     """Run physics simulation with specified controller and robot.
 
     `sweep_omega` overrides the rate of the named sweep trajectory, in rad/s.
@@ -262,6 +319,14 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
 
     `timestep` overrides the model's integration timestep, which is also the
     control rate since the controller runs once per step.
+
+    `beta` optionally overrides the robot-specific weight on joint kinetic
+    energy in the ID-CLF-QP Lyapunov function. It is ignored by other
+    controller types.
+
+    `full_id` (ID-CLF-QP only) enforces all rows of the transformed inverse
+    dynamics as hard constraints instead of only the actuated rows. None keeps
+    the robot default (robot.full_id).
     """
     
     # print(f"Simulating {model_name} with {control_scheme}")
@@ -270,7 +335,7 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
     
     # Create controller instance based on control_scheme
     controller_map = {
-        'id_clf_qp': IDCLFQPController(),
+        'id_clf_qp': IDCLFQPController(beta=beta, full_id=full_id),
         'impedance': ImpedanceController(),
         'impedance_QP': ImpedanceQPController(), 
         'clf_qp': CLFQPController(),
@@ -288,15 +353,18 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
     dt = robot.model.opt.timestep
     if experiment == 'tracking':
         sim_duration = 4 * np.pi / resolve_omega(omega, sweep_omega)
+    elif experiment == 'sequence':
+        sim_duration = len(SEQUENCE_TARGETS[model_name]) * SEQUENCE_HOLD_SECONDS
     max_steps = int(sim_duration / dt) + 100  # Add buffer
     log_frequency = 5  # Log every 5 steps
     max_log_steps = max_steps // log_frequency + 1
     
-    logs = _create_log_arrays(max_log_steps, control_scheme, experiment, robot.nu)
+    logs = _create_log_arrays(max_log_steps, control_scheme, experiment, robot.nu, robot.model.nv)
     
     t = 0.0
     step_count = 0
     log_idx = 0
+    last_sequence_idx = 0
 
     # Video recording setup
     frames = []
@@ -305,34 +373,46 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
     video_frame_interval = max(1, int(1.0 / (video_fps * dt)))
     if record_video:
         video_camera = mujoco.MjvCamera()
-        mujoco.mjv_defaultFreeCamera(robot.model, video_camera)
-        video_camera.distance = 1.0
-        video_camera.lookat[0] = 0.0
-        video_camera.lookat[1] = 0.0
-        video_camera.azimuth = 70     # angle around z-axis
+        _configure_robot_camera(video_camera, robot.model, model_name)
         renderer = mujoco.Renderer(robot.model, height=1080, width=800)
 
     # Main simulation loop
     viewer = None
     if not headless:
         viewer = mujoco.viewer.launch_passive(robot.model, robot.data)
-        cam_id = mujoco.mj_name2id(robot.model, mujoco.mjtObj.mjOBJ_CAMERA, "ortho_side")
-        if cam_id != -1:
-            viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
-            viewer.cam.fixedcamid = cam_id
-        else:
-            print("No 'ortho_side' camera in this model; using the free camera.")
+        view_path = Path("results/camera_views") / f"{model_name}.json"
+        with viewer.lock():
+            _configure_robot_camera(viewer.cam, robot.model, model_name)
+            tracked_id = robot.model.site(robot.task_site_name).id
+            viewer.opt.sitegroup[0] = 1
+            robot.model.site(tracked_id).group = 0
+            robot.model.site(tracked_id).rgba[:] = [0.0, 1.0, 0.0, 1.0]
+            robot.model.site_size[tracked_id, 0] = 0.008
+        if view_path.exists():
+            print(f"Loaded saved camera view from {view_path}")
 
     try:
         while True:
             # Check if viewer mode and viewer is closed
             if not headless and not viewer.is_running():
                 break
+            t = robot.data.time
+            if experiment == 'sequence' and t >= sim_duration:
+                break
                 
             # Get target based on experiment type
             if experiment == 'tracking':
                 w = resolve_omega(omega, sweep_omega)
                 target = circular_trajectory(t, model_name, w, omega_key=omega)
+            elif experiment == 'sequence':
+                sequence_idx = min(int(max(t, 0.0) / SEQUENCE_HOLD_SECONDS),
+                                   len(SEQUENCE_TARGETS[model_name]) - 1)
+                target = SEQUENCE_TARGETS[model_name][sequence_idx].copy()
+                if sequence_idx + 1 != last_sequence_idx:
+                    print(f"Set point {sequence_idx + 1}/4 at t={t:.2f}s: "
+                          f"{np.array2string(target, precision=3)} "
+                          f"(hold {SEQUENCE_HOLD_SECONDS:g}s)")
+                    last_sequence_idx = sequence_idx + 1
             else:  # experiment == 'set'
                 target = set_target(target_pos, model_name)
             
@@ -351,10 +431,16 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
             
             # Step physics
             robot.step_simulation()
+            # MuJoCo resets the state after a bad acceleration and carries on; stop instead, so a
+            # diverged run is reported rather than logged as data
+            if robot.data.warning[mujoco.mjtWarning.mjWARN_BADQACC].number > 0:
+                raise RuntimeError(f"simulation unstable (bad qacc) at t = {robot.data.time:.3f} s")
             
             # Log data periodically
             if step_count % log_frequency == 0 and log_idx < max_log_steps:
-                _log_simulation_data(logs, log_idx, robot.data, control_scheme, experiment, result, t, t_ctrl, target)
+                _log_simulation_data(
+                    logs, log_idx, robot.data, control_scheme, experiment,
+                    result, t, t_ctrl, target, robot.task_site_name)
                 log_idx += 1
 
             # Capture video frame
@@ -400,6 +486,8 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
         os.makedirs(video_dir, exist_ok=True)
         if experiment == 'set':
             video_path = f"{video_dir}/{experiment}_{control_scheme}_{target_pos}.mp4"
+        elif experiment == 'sequence':
+            video_path = f"{video_dir}/{experiment}_{control_scheme}.mp4"
         else:
             video_path = f"{video_dir}/{experiment}_{control_scheme}_{omega}.mp4"
         imageio.mimwrite(video_path, frames, fps=video_fps)
@@ -415,6 +503,7 @@ def save_results(results, experiment, control_scheme, model_name, target_pos=Non
     time_log = results['time']
     sim_time = results['sim_time']
     u_log = results['u']
+    qvel_log = results.get('qvel')
     V_log = results.get('V')
     x_log = results.get('x')
     xd_log = results.get('xd')
@@ -436,7 +525,7 @@ def save_results(results, experiment, control_scheme, model_name, target_pos=Non
     if experiment == "tracking":
         x_log = np.asarray(x_log).squeeze().tolist()
         xd_log = np.asarray(xd_log).squeeze().tolist()
-    if experiment == "set":
+    if experiment in ("set", "sequence"):
         x_log = np.asarray(x_log).squeeze().tolist()
         xd_log = np.asarray(xd_log).squeeze().tolist()
 
@@ -454,15 +543,23 @@ def save_results(results, experiment, control_scheme, model_name, target_pos=Non
     if experiment == "tracking":
         df["x_log"] = [list(v) for v in x_log]
         df["xd_log"] = [list(v) for v in xd_log]
-    if experiment == "set":
+    if experiment in ("set", "sequence"):
         df["x_log"] = [list(v) for v in x_log]
         df["xd_log"] = [list(v) for v in xd_log]
+    if experiment == "sequence":
+        df["setpoint_index"] = np.asarray(results["setpoint_index"], dtype=int)
 
     df["task_error"] = error_log
 
     # control inputs
     for i in range(u_log.shape[1]):
         df[f"u{i}"] = u_log[:, i]
+
+    # joint velocities (one column per DoF of data.qvel)
+    if qvel_log is not None:
+        qvel_log = np.asarray(qvel_log)
+        df = pd.concat([df, pd.DataFrame(qvel_log, columns=[f"qvel{i}" for i in range(qvel_log.shape[1])])],
+                       axis=1)
 
     # ================================
     # Create folder
@@ -472,6 +569,8 @@ def save_results(results, experiment, control_scheme, model_name, target_pos=Non
 
     if experiment == "set":
         csv_path = f"{out_dir}/{experiment}_{control_scheme}_{target_pos}.csv"
+    elif experiment == "sequence":
+        csv_path = f"{out_dir}/{experiment}_{control_scheme}.csv"
     else:
         csv_path = f"{out_dir}/{experiment}_{control_scheme}_{omega}.csv"
 

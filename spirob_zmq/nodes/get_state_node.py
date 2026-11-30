@@ -4,15 +4,20 @@ import mujoco
 import numpy as np
 
 from spirob_zmq.common import (MOTOR_COMMAND, ROBOT_STATE, VoltageLimit, command_to_u, load_model,
-                               rest_state, step_current, substeps)
+                               load_tendon_friction, rest_state, step_current, substeps)
 from spirob_zmq.core import Node, run_node
+from spirob_zmq.velocity_feedback import control_mode
 from spirob_zmq import drive
 
 
 class GetStateNode(Node):
     def __init__(self, params=None):
         super().__init__('get_state_node', params)
+        if control_mode(self) == 'qp_velocity_host':
+            raise ValueError('qp_velocity_host requires the ekf graph with hardware_node feedback; '
+                             'no_ekf would apply only the nominal QP current')
         self.model = load_model(self)
+        self.tendon_friction = load_tendon_friction(self, self.model)
 
         # Initial state
         self.data = mujoco.MjData(self.model)
@@ -42,7 +47,8 @@ class GetStateNode(Node):
 
     def _tick(self):
         # Forward dynamics for one tick
-        step_current(self.model, self.data, self.ctrl_u, self.n_substeps, self.vlimit)
+        step_current(self.model, self.data, self.ctrl_u, self.n_substeps, self.vlimit,
+                     self.tendon_friction)
         mujoco.mj_kinematics(self.model, self.data)
         mujoco.mj_comPos(self.model, self.data)
 

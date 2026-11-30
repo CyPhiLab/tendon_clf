@@ -27,6 +27,8 @@ LAUNCHES = {
     # Scripted open-loop currents with markers recorded, for checking and fitting the model (replay_hw)
     'sysid': ['virtual_measurement_node', 'current_profile_node', 'hardware_node'],
     'real_sysid': ['real_measurement_node', 'current_profile_node', 'hardware_node'],
+    'mechanics_sysid': ['virtual_measurement_node', 'current_profile_node', 'hardware_node'],
+    'real_mechanics_sysid': ['real_measurement_node', 'current_profile_node', 'hardware_node'],
 }
 VIEWER_NODES = {'simulation_node'}
 # Per-mode node defaults, applied before --config and -p so those still override them
@@ -39,14 +41,17 @@ MODE_PARAMS = {'real_teleop': {'hardware_node': ['dry_run=false']},
                    'viewer_azimuth=90', 'viewer_elevation=-15', 'viewer_pan_right=0']},
                'real_gamepad': {'teleop_node': [GAMEPAD], 'hardware_node': ['dry_run=false']},
                'sysid': {'hardware_node': [SYSID_RANGE], 'virtual_measurement_node': [SYSID_RANGE]},
-               'real_sysid': {'hardware_node': ['dry_run=false', SYSID_RANGE]}}
-
+               'real_sysid': {'hardware_node': ['dry_run=false', SYSID_RANGE]},
+               'mechanics_sysid': {'current_profile_node': ['tests=["mechanics"]']},
+               'real_mechanics_sysid': {'current_profile_node': ['tests=["mechanics"]'],
+                                         'hardware_node': ['dry_run=false']}}
 # Where each mode's recordings and plots go
 RESULTS_DIR = REPO_ROOT / 'ekf_results'
 RESULTS_SUBDIR = {'ekf': 'sim', 'no_ekf': 'sim', 'teleop': 'sim', 'gamepad': 'sim', 'sysid': 'sim',
                   'real_ekf': 'real', 'real_teleop': 'real', 'real_gamepad': 'real', 'real_sysid': 'real'}
 # Post-run report: the model replay for the open-loop sysid runs, the estimator report otherwise
-REPORT = {'sysid': 'spirob_zmq.replay_hw', 'real_sysid': 'spirob_zmq.replay_hw'}
+REPORT = {'sysid': 'spirob_zmq.replay_hw', 'real_sysid': 'spirob_zmq.replay_hw',
+              'mechanics_sysid': 'spirob_zmq.replay_hw', 'real_mechanics_sysid': 'spirob_zmq.replay_hw'}
 
 
 def _viewer_python():
@@ -79,10 +84,13 @@ def _split_params(items):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mode', choices=sorted(LAUNCHES), default='ekf')
-    parser.add_argument('--tracking', choices=['setpoint', 'trajectory'], default=None,
+    parser.add_argument('--tracking', choices=['setpoint', 'trajectory', 'four_point', 'polygon',
+                                               'polygon_sequence'], default=None,
                         help='controller reference type (default: setpoint)')
     parser.add_argument('--omega', type=float, default=None,
                         help='trajectory phase speed in rad/s (default: 1.0)')
+    parser.add_argument('--speed', type=float, default=None,
+                        help='polygon edge speed in m/s (default: 0.005, must be positive)')
     parser.add_argument('--headless', action='store_true', help='do not start the MuJoCo viewer')
     parser.add_argument('--duration', type=float, default=None, help='stop after this many seconds')
     parser.add_argument('--no-broker', action='store_true', help='a broker is already running')
@@ -91,16 +99,40 @@ def main(argv=None):
     parser.add_argument('--no-record', action='store_true', help='do not record topics or plot')
     parser.add_argument('--name', help='run name (default: timestamp)')
     args = parser.parse_args(argv)
-    if (args.tracking is not None or args.omega is not None) and 'control_node' not in LAUNCHES[args.mode]:
-        parser.error('--tracking and --omega require a mode with control_node')
+    if (args.tracking is not None or args.omega is not None or args.speed is not None
+            ) and 'control_node' not in LAUNCHES[args.mode]:
+        parser.error('--tracking, --omega and --speed require a mode with control_node')
     if args.omega is not None and not math.isfinite(args.omega):
         parser.error('--omega must be finite')
-
+    if args.speed is not None and (not math.isfinite(args.speed) or args.speed <= 0):
+        parser.error('--speed must be finite and positive')
     shared, per_node = _split_params(args.param)
     config = {}
     if args.config:
         with open(args.config) as f:
             config = json.load(f)
+
+    node_args = {}
+    for name in LAUNCHES[args.mode]:
+        cmd = []
+        for item in MODE_PARAMS.get(args.mode, {}).get(name, []):
+            cmd += ['-p', item]
+        node_cfg = {k: v for k, v in config.items() if not isinstance(v, dict)}
+        node_cfg.update(config.get(name, {}))
+        if name == 'control_node' and not args.headless:
+            cmd += ['-p', 'start_delay_s=2.0']
+        for key, value in node_cfg.items():
+            cmd += ['-p', f'{key}={json.dumps(value)}']
+        for item in shared + per_node.get(name, []):
+            cmd += ['-p', item]
+        if name == 'control_node':
+            if args.tracking is not None:
+                cmd += ['-p', f'tracking={args.tracking}']
+            if args.omega is not None:
+                cmd += ['-p', f'omega={args.omega}']
+            if args.speed is not None:
+                cmd += ['-p', f'speed={args.speed}']
+        node_args[name] = cmd
 
     env = dict(os.environ)
     env['PYTHONPATH'] = os.pathsep.join(filter(None, [str(REPO_ROOT), env.get('PYTHONPATH')]))
@@ -132,22 +164,7 @@ def main(argv=None):
             continue
         python = _viewer_python() if name in VIEWER_NODES else sys.executable
         cmd = [python, '-m', f'spirob_zmq.nodes.{name}']
-        for item in MODE_PARAMS.get(args.mode, {}).get(name, []):
-            cmd += ['-p', item]
-        node_cfg = {k: v for k, v in config.items() if not isinstance(v, dict)}
-        node_cfg.update(config.get(name, {}))
-        if name == 'control_node' and not args.headless:
-            cmd += ['-p', 'start_delay_s=2.0']
-        for key, value in node_cfg.items():
-            cmd += ['-p', f'{key}={json.dumps(value)}']
-        for item in shared + per_node.get(name, []):
-            cmd += ['-p', item]
-        if name == 'control_node':
-            if args.tracking is not None:
-                cmd += ['-p', f'tracking={args.tracking}']
-            if args.omega is not None:
-                cmd += ['-p', f'omega={args.omega}']
-        spawn(name, cmd)
+        spawn(name, cmd + node_args[name])
 
     deadline = None if args.duration is None else time.monotonic() + args.duration
     exit_code = 0

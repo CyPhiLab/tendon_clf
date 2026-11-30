@@ -40,7 +40,6 @@
     <worldbody>
         <camera name="ortho_side"
             mode="fixed"
-            orthographic="true"
             pos="0.05 -1 0.15"
             xyaxes="1 0 0  0 0 1"
             fovy="0.33"/>
@@ -67,7 +66,8 @@
 
     <worldbody>
         <body name="target" pos="0.1 0.0 -0.15" quat="0 1 0 0" mocap="true">
-        <site type="sphere" size="0.01" rgba="1 0.2 0.2 0.9" group="2"/>
+            <geom name="target_vis" type="sphere" size="0.01"
+                  contype="0" conaffinity="0" rgba="1 0.2 0.2 0.9"/>
         </body>
     </worldbody>
 

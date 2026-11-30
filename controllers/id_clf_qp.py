@@ -2,9 +2,16 @@
 
 import time
 
+import mujoco
 import numpy as np
-import cvxpy as cp
-from .base import BaseController, ControllerResult
+try:
+    import daqp
+except ImportError:  # Allow non-ID-CLF controllers to load without DAQP installed.
+    daqp = None
+from .base import BaseController, ControllerResult, pd_acceleration_reference
+
+# DAQP singularity tolerance used when all (actuated + unactuated) ID rows are hard equalities.
+FULL_ID_SING_TOL = 1e-14
 
 
 class IDCLFQPController(BaseController):
@@ -25,12 +32,14 @@ class IDCLFQPController(BaseController):
     
     Control Lyapunov Function:
         η = [-e; ė - ẋd]  ∈ ℝ²ⁿ
-        V(η) = ηᵀPₑη
+        V(η, q̇) = ηᵀPₑη + β/2 q̇ᵀM(q)q̇
     
     where e = xd - x is the task error and Pe > 0.
     
-    CLF Constraint:
-        V̇(η) = ηᵀ(FᵀPₑ + PₑF)η + 2ηᵀPₑG(J(q)q̈ + J̇(q)q̇ - ẍd) ≤ -γV(η) + δ
+    CLF Constraint (including the kinetic-energy rate when β > 0):
+        V̇ = ηᵀ(FᵀPₑ + PₑF)η
+             + 2ηᵀPₑG(J(q)q̈ + J̇(q)q̇ - ẍd) + β Ṫ
+             ≤ -γV + δ
     
     where F, G are system matrices, γ = 1/e > 0 is the convergence rate,
     and δ ≥ 0 is a relaxation variable.
@@ -69,95 +78,36 @@ class IDCLFQPController(BaseController):
         Relative-Degree Safety-Critical Constraints." ACC, 2016.
     """
     
-    def __init__(self):
-        """Initialize controller with lazy problem compilation."""
-        self._prob = None
-        self._u_var = None
-        self._qdd_var = None
-        self._dl_var = None
-        self._params = {}
+    def __init__(self, beta=None, full_id=None):
+        """Initialize the DAQP controller.
 
-    def _build_problem(self, robot, task_dim):
-        """Build the CVXPY problem once, using Parameters for all per-step data.
-
-        Uses auxiliary variables (y_task, y_null) so that parameterized matrix
-        products appear only in affine equality constraints — making the problem
-        DPP-compliant and allowing cvxpy to canonicalize exactly once.
+        Parameters
+        ----------
+        beta : float or None, optional
+            Weight on joint kinetic energy in the CLF,
+            ``V = V_task + beta * 0.5 * dq.T @ M @ dq``.  If omitted, uses
+            the robot-specific ``robot.beta`` value (or zero if unavailable).
+            An explicit value overrides the robot configuration.
+        full_id : bool or None, optional
+            If True, enforce all nv rows of the transformed inverse dynamics
+            ``Mbar T qdd + hbar = Bbar u`` (Mbar = T^-T M T^-1, hbar = T^-T h,
+            Bbar = T^-T B) as hard equalities, i.e. the full ID of the reduced
+            (actuated/unactuated) model.  If False, only the nu actuated rows
+            are enforced (relaxed ID).  If omitted, uses ``robot.full_id``
+            (default False).
         """
-        nu = robot.nu
-        nq = robot.model.nq
-        nv = robot.model.nv
-
-        # Decision variables
-        u   = cp.Variable(shape=(nu,),        name='u')
-        qdd = cp.Variable(shape=(nq,),        name='qdd')
-        dl  = cp.Variable(shape=(1,),         name='dl')
-        # Auxiliary variables for parameterized quadratic terms
-        y_task = cp.Variable(shape=(task_dim,), name='y_task')
-        y_null = cp.Variable(shape=(nv,),       name='y_null')
-
-        # Parameters — updated each step, never trigger recompilation
-        p_jac        = cp.Parameter(shape=(task_dim, nv), name='jac')
-        p_task_const = cp.Parameter(shape=(task_dim,),    name='task_const')  # dJ@dq - mu_des
-        # Null-space term: instead of a (nv,nv) N parameter, introduce auxiliary variable
-        # w ∈ R^task_dim satisfying JJT @ w = J @ qdd.  Then N @ qdd = qdd - J^T @ w,
-        # which avoids forming or passing the full (nv,nv) projector each step.
-        w            = cp.Variable(shape=(task_dim,),     name='w')
-        p_JJT        = cp.Parameter(shape=(task_dim, task_dim), name='JJT', symmetric=True)
-        p_qdd_ref    = cp.Parameter(shape=(nv,),          name='qdd_ref')
-        p_clf_coeff  = cp.Parameter(shape=(nv,),          name='clf_coeff')   # 2*eta'*Pe*G*jac
-        p_clf_rhs    = cp.Parameter(shape=(1,),           name='clf_rhs')     # -1/e*V - const
-        # ID constraint via pinv(B): pinv_B @ (M qdd + h) == u
-        # Rearranged: p_pinvBM @ qdd - u == p_pinvBh  (p_pinvBh = -pinv_B @ h)
-        # Avoids T/Tinv/TinvT in the controller; only pinv_B (nu x nv) is needed.
-        p_pinvBM     = cp.Parameter(shape=(nu, nq),       name='pinvBM')      # pinv_B @ M
-        p_pinvBh     = cp.Parameter(shape=(nu,),          name='pinvBh')      # -pinv_B @ h
-        # Control bounds are parameters, not constants: a dcmotor's force limit
-        # makes them depend on tendon velocity, so they change every step.  For
-        # robots with static limits these simply take the same value each step.
-        p_lb         = cp.Parameter(shape=(nu,),          name='lb')
-        p_ub         = cp.Parameter(shape=(nu,),          name='ub')
-
-        objective = cp.Minimize(
-            cp.sum_squares(y_task)
-            + robot.reg_qdd * cp.sum_squares(qdd)
-            + robot.reg_u   * cp.sum_squares(u)
-            + robot.reg_dl  * cp.sum_squares(dl)
-            + robot.reg_null * cp.sum_squares(y_null)
-        )
-
-        constraints = [
-            # Auxiliary equalities (make parameterized products DPP-compliant)
-            y_task == p_jac @ qdd + p_task_const,
-            # Null-space: y_null = N @ qdd - qdd_ref = qdd - J^T w - qdd_ref
-            y_null == qdd - p_jac.T @ w - p_qdd_ref,
-            p_JJT  @ w == p_jac @ qdd,
-            # CLF: clf_coeff @ qdd - dl <= clf_rhs
-            p_clf_coeff @ qdd - dl <= p_clf_rhs,
-            # Inverse dynamics: pinv_B @ M @ qdd - u == -pinv_B @ h
-            p_pinvBM @ qdd - u == p_pinvBh,
-            p_lb <= u,
-            u <= p_ub,
-        ]
-
-        prob = cp.Problem(objective, constraints)
-
-        params = {
-            'jac':        p_jac,
-            'task_const': p_task_const,
-            'JJT':        p_JJT,
-            'qdd_ref':    p_qdd_ref,
-            'clf_coeff':  p_clf_coeff,
-            'clf_rhs':    p_clf_rhs,
-            'pinvBM':     p_pinvBM,
-            'pinvBh':     p_pinvBh,
-            'lb':         p_lb,
-            'ub':         p_ub,
-        }
-        return prob, u, qdd, dl, params
+        if beta is not None and (not np.isfinite(beta) or beta < 0):
+            raise ValueError("beta must be finite and nonnegative")
+        self.beta = None if beta is None else float(beta)
+        self.full_id = None if full_id is None else bool(full_id)
 
     def __call__(self, robot, target_vel, target_acc, twist, previous_solution=None):
-        """ID-CLF-QP controller using on-demand robot physics interface"""
+        """ID-CLF-QP controller using on-demand robot physics interface."""
+        if daqp is None:
+            raise RuntimeError("DAQP is required for ID-CLF-QP; install daqp.")
+        beta = float(getattr(robot, 'beta', 0.0) if self.beta is None else self.beta)
+        if not np.isfinite(beta) or beta < 0:
+            raise ValueError("robot.beta must be finite and nonnegative")
 
         # Update input matrix for dynamic robots
         t_ctrl_start = time.time()
@@ -172,96 +122,172 @@ class IDCLFQPController(BaseController):
 
         Pe  = robot.Pe
         eps = robot.e   # CLF convergence parameter (renamed to avoid shadowing except clause)
-        Kp  = robot.Kp
-        Kd  = robot.Kd
         nu  = robot.nu
 
-        mu_des = target_acc + Kp * twist + Kd * (target_vel - jac @ dq)
         eta    = np.concatenate((-twist, jac @ dq - target_vel), axis=0)
-        V      = float(eta.T @ Pe @ eta)
+        mu_des = pd_acceleration_reference(
+            target_acc, twist, target_vel, jac @ dq, robot.Kp, robot.Kd)
+        task_V = float(eta.T @ Pe @ eta)
+        kinetic_energy = 0.5 * float(dq @ M @ dq)
+        V = task_V + beta * kinetic_energy
 
-        # Build (and compile) the problem once on the first call
-        if self._prob is None:
-            self._prob, self._u_var, self._qdd_var, self._dl_var, self._params = \
-                self._build_problem(robot, jac.shape[0])
-
-        # Pre-compute numpy quantities needed by parameters.
-        # robot.PeG and robot.FTPe_PeF are constant matrices cached at robot init.
+        # Task-space CLF terms; robot.PeG and robot.FTPe_PeF are cached.
         eta_T_PeG = eta @ robot.PeG                                             # (task_dim,)
         clf_coeff = 2.0 * eta_T_PeG @ jac                                      # (nv,)
         clf_const = float(eta @ robot.FTPe_PeF @ eta
                           + 2.0 * eta_T_PeG @ (dJ_dt @ dq - target_acc))
+
+        # Kinetic-energy rate in terms of u (previous version):
+        #   beta qdot' (B u + passive + constraint + applied - gravity)
+        clf_u_coeff = np.zeros(nu)
+        if beta > 0.0:
+            data = robot.data
+            passive_force = data.qfrc_passive.copy()
+            applied_force = data.qfrc_applied.copy()
+            # The kinetic-energy rate must carry the power of every non-actuator force the plant
+            # feels, so constraint forces (joint limits, contacts) are always included here,
+            # independent of robot.include_constraint_forces (which only decides whether the
+            # ID constraint's h models them).
+            constraint_force = data.qfrc_constraint.copy()
+            qvel = data.qvel.copy()
+            data.qvel[:] = 0.0
+            mujoco.mj_forward(robot.model, data)
+            gravity_gradient = data.qfrc_bias.copy()
+            data.qvel[:] = qvel
+            mujoco.mj_forward(robot.model, data)
+        
+            B = robot.B.copy()
+            clf_u_coeff = beta * (dq @ B)
+            clf_const += beta * float(dq @ (passive_force + constraint_force + applied_force - gravity_gradient))
         clf_rhs_val = -V / eps - clf_const
 
-        # Null-space qdd_ref = -50 * N @ dq = -50 * (dq - J^T (JJ^T)^{-1} J dq)
-        # Avoids forming the full (nv,nv) N matrix; uses O(nv * task_dim) instead of O(nv^2).
-        JJT     = jac @ jac.T                                                   # (task_dim, task_dim)
-        Jdq     = jac @ dq                                                      # (task_dim,)
-        JpinvJdq = jac.T @ np.linalg.solve(JJT, Jdq)                          # (nv,)
-        qdd_ref = -50.0 * (dq - JpinvJdq)
+        # Transformed inverse dynamics
+        Mbar = robot.TinvT @ M @ robot.Tinv
+        hbar = robot.TinvT @ h
+        Bbar = robot.TinvT @ robot.B
 
-        # Update parameters (no recompilation)
-        p = self._params
-        p['jac'].value        = jac
-        p['task_const'].value = dJ_dt @ dq - mu_des          # constant part of task residual
-        p['JJT'].value        = JJT
-        p['qdd_ref'].value    = qdd_ref
-        p['clf_coeff'].value  = clf_coeff
-        p['clf_rhs'].value    = np.array([clf_rhs_val])
-        pinv_B = robot.pinv_B
-        p['pinvBM'].value     = pinv_B @ M
-        p['pinvBh'].value     = -(pinv_B @ h)
+        # r_theta = Mbar @ robot.T @ qdd + hbar - Bbar @ u
+        # Relaxed ID: only the nu actuated rows are equalities. The dropped (unactuated) rows
+        # xi = (Mbar T qdd + hbar - Bbar u)[nu:] are not constraints; robot.reg_unact
+        # soft-penalizes them in the cost below.
+        # Full ID: all nv rows are equalities. Bbar = [I; 0], so the unactuated rows
+        # (Mbar T qdd + hbar)[nu:] = 0 constrain qdd alone, and qdd is then fixed by u.
+        full_id = bool(getattr(robot, 'full_id', False) if self.full_id is None else self.full_id)
+        n_dyn = robot.model.nv if full_id else nu
+        dynamics_matrix = (Mbar @ robot.T)[:n_dyn, :]
+        dynamics_input = Bbar[:n_dyn, :]
+        dynamics_offset = hbar[:n_dyn]
         lb, ub = robot.get_control_bounds()
-        p['lb'].value         = lb
-        p['ub'].value         = ub
 
-        # Warm start with previous solution if available
+        # DAQP solves 1/2 z' H z + g' z subject to A z <= b,
+        # with inverse-dynamics rows represented as equalities.
+        nq, nv = robot.model.nq, robot.model.nv
+        if nq != nv:
+            raise ValueError("ID-CLF-QP currently requires nq == nv")
+        i_qdd = slice(0, nv)
+        i_u = slice(nv, nv + nu)
+        i_dl = nv + nu
+        nvar = nv + nu + 1
+
+        H = np.zeros((nvar, nvar), dtype=np.float64)
+        g = np.zeros(nvar, dtype=np.float64)
+        task_offset = dJ_dt @ dq - mu_des
+        H[i_qdd, i_qdd] = 2.0 * robot.reg_qdd * np.eye(nv)
+        task_acc_weight = float(robot.reg_task_acc)
+        H[i_qdd, i_qdd] += 2.0 * task_acc_weight * (jac.T @ jac)
+        g[i_qdd] = 2.0 * task_acc_weight * (jac.T @ task_offset)
+        H[i_u, i_u] = 2.0 * robot.reg_u * np.eye(nu)
+        H[i_dl, i_dl] = 2.0 * robot.reg_dl
+        # Soft unactuated dynamics. With the actuated rows enforced, the virtual force is
+        # r = M qdd + h - B u = T[nu:]' xi, with xi the dropped rows above, and the
+        # planned-minus-physical acceleration is
+        #   qdd - M^-1 (B u - h) = M^-1 r = M^-1 T[nu:]' xi.
+        # Penalty: reg_unact ||qdd - M^-1 (B u - h)||^2, i.e. the dropped rows weighted by M^-1 T[nu:]'.
+        # It bounds the CLF gap, |Vdot_phys - Vdot_cert| <= |clf_coeff| |qdd - qdd_phys|, and has the
+        # units of reg_qdd. Penalizing |xi|^2 itself is badly scaled (it barely weights the light modes),
+        # and the projected form M^-1 T[nu:]' xi makes DAQP report infeasibility on the Finger for
+        # reg_unact >= 100; this full-mismatch form equals it on the feasible set and solves reliably.
+        # reg_unact = 0 is the relaxed controller; reg_unact -> inf approaches full ID with delta.
+        # With full_id the unactuated rows hold exactly, so this penalty is identically zero.
+        reg_unact = float(getattr(robot, 'reg_unact', 0.0))
+        if reg_unact > 0.0 and not full_id:
+            i_qu = slice(0, nv + nu)
+            Minv_B = np.linalg.solve(M, robot.B)
+            R_unact = np.hstack((np.eye(nv), -Minv_B))       # qdd - qdd_phys = R_unact [qdd; u] + r_unact
+            r_unact = np.linalg.solve(M, h)
+            H[i_qu, i_qu] += 2.0 * reg_unact * (R_unact.T @ R_unact)
+            g[i_qu] += 2.0 * reg_unact * (R_unact.T @ r_unact)
+
+        clf_row = 0
+        dyn_rows = slice(1, 1 + n_dyn)
+        upper_rows = slice(1 + n_dyn, 1 + n_dyn + nu)
+        lower_rows = slice(1 + n_dyn + nu, 1 + n_dyn + 2 * nu)
+        A = np.zeros((1 + n_dyn + 2 * nu, nvar), dtype=np.float64)
+        b = np.empty(A.shape[0], dtype=np.float64)
+        A[clf_row, i_qdd] = clf_coeff
+        A[clf_row, i_u] = clf_u_coeff
+        A[clf_row, i_dl] = -1.0
+        b[clf_row] = clf_rhs_val
+        A[dyn_rows, i_qdd] = dynamics_matrix
+        A[dyn_rows, i_u] = -dynamics_input
+        b[dyn_rows] = -dynamics_offset
+        A[upper_rows, i_u] = np.eye(nu)
+        b[upper_rows] = ub
+        A[lower_rows, i_u] = -np.eye(nu)
+        b[lower_rows] = -lb
+        row_lower = np.full(A.shape[0], -1e30, dtype=np.float64)
+        row_lower[dyn_rows] = b[dyn_rows]
+        sense = np.zeros(A.shape[0], dtype=np.intc)
+        sense[dyn_rows] = 5  # DAQP equality constraint
+        solve_options = {}
+        if full_id:
+            # The unactuated rows of Mbar T are tiny on light links (row norms ~1e-5 on the tendon
+            # arm), so DAQP's default singularity tolerance (3.7e-11) rejects feasible active sets
+            # and reports infeasibility. A tighter tolerance keeps the exact equalities solvable.
+            solve_options["sing_tol"] = FULL_ID_SING_TOL
         if previous_solution is not None:
             try:
-                self._u_var.value   = previous_solution['u']
-                self._qdd_var.value = previous_solution['qdd']
-                self._dl_var.value  = previous_solution['dl']
-            except Exception:
+                solve_options["primal_start"] = np.concatenate((
+                    np.asarray(previous_solution["qdd"], dtype=np.float64),
+                    np.asarray(previous_solution["u"], dtype=np.float64),
+                    np.asarray(previous_solution["dl"], dtype=np.float64),
+                ))
+            except (KeyError, TypeError, ValueError):
                 pass
 
         try:
-            
-            self._prob.solve(solver=cp.OSQP, warm_start=True, verbose=False)
+            z, _, exitflag, _ = daqp.solve(
+                np.ascontiguousarray(H), np.ascontiguousarray(g),
+                np.ascontiguousarray(A), np.ascontiguousarray(b),
+                row_lower, sense, **solve_options)
             t_ctrl = time.time() - t_ctrl_start
-
-            u_val = self._u_var.value
-            if u_val is not None:
+            if exitflag >= 1 and z is not None:
+                qdd = z[i_qdd]
+                u_val = np.clip(z[i_u], lb, ub)
                 robot.apply_control_input(u_val)
-
-                current_solution = {
-                    'u':   u_val.copy(),
-                    'qdd': self._qdd_var.value.copy(),
-                    'dl':  self._dl_var.value.copy(),
-                }
                 return ControllerResult(
                     task_error=np.linalg.norm(twist[:3]),
                     control_input=u_val.copy(),
                     lyapunov_value=V,
-                    previous_solution=current_solution,
-                    t_ctrl=t_ctrl
+                    previous_solution={
+                        'u': u_val.copy(), 'qdd': qdd.copy(),
+                        'dl': np.array([z[i_dl]]), 'task_V': task_V,
+                        'joint_kinetic_energy': kinetic_energy,
+                    },
+                    t_ctrl=t_ctrl,
                 )
-            else:
-                print("failed convergence - no solution\n")
-                return ControllerResult(
-                    task_error=np.linalg.norm(twist[:3]),
-                    control_input=np.zeros((nu,)),
-                    lyapunov_value=V,
-                    previous_solution=previous_solution,
-                    t_ctrl=t_ctrl
-                )
+            print(f"DAQP did not find an optimum (exit flag {exitflag}); applying zero input")
         except Exception as exc:
             t_ctrl = time.time() - t_ctrl_start
-            print(f"failed convergence - exception: {exc}\n")
+            print(f"DAQP solve failed: {exc}; applying zero input")
             return ControllerResult(
                 task_error=np.linalg.norm(twist[:3]),
-                control_input=np.zeros((nu,)),
-                lyapunov_value=V,
-                previous_solution=previous_solution,
-                t_ctrl=t_ctrl
-            )
+                control_input=np.zeros(nu), lyapunov_value=V,
+                previous_solution=previous_solution, t_ctrl=t_ctrl)
+
+        return ControllerResult(
+            task_error=np.linalg.norm(twist[:3]),
+            control_input=np.zeros(nu), lyapunov_value=V,
+            previous_solution=previous_solution, t_ctrl=t_ctrl)
+
 

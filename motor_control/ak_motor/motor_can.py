@@ -516,6 +516,8 @@ class AKController:
             spd_int = struct.unpack(">h", bytes(d[2:4]))[0]
             cur_int = struct.unpack(">h", bytes(d[4:6]))[0]
             results[id_to_idx[src_id]] = {
+                # Local receive time, independent of adapter timestamp conventions.
+                "received_at": time.time(),
                 "position":    pos_int * 0.1,
                 "speed":       spd_int * 10.0,
                 "current":     cur_int * 0.01,

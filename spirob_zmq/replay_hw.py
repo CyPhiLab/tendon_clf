@@ -26,7 +26,7 @@ import mujoco
 import numpy as np
 
 from spirob_zmq.common import (INITIAL_STATE, MOTOR_COMMAND, MOTOR_STATE, SITE_MEASUREMENT, ProfileParams,
-                               VoltageLimit, load_model, rest_state, step_current)
+                               VoltageLimit, load_model, load_tendon_friction, rest_state, step_current)
 from spirob_zmq.robots import DEFAULT_ROBOT, ROBOTS
 from spirob_zmq import drive
 
@@ -76,6 +76,7 @@ def replay(path, robot=DEFAULT_ROBOT, measured=False, lead=0.2, overrides=None, 
         raise SystemExit(f'{path}: replay window of {t1 - start:.0f} s; the topics disagree on their clock')
 
     model = load_model(params)
+    friction = load_tendon_friction(params, model)
     data = mujoco.MjData(model)
     if initial is not None and not from_rest:
         t0 = initial['stamp']
@@ -98,7 +99,7 @@ def replay(path, robot=DEFAULT_ROBOT, measured=False, lead=0.2, overrides=None, 
     rec[:] = np.stack([np.interp(ts, states[k][:, 0], states[k][:, 1]) - p0 for k, p0 in zip(motor_ids, pos0)], axis=1)
     j = 0
     for n, t in enumerate(ts):
-        step_current(model, data, currents[n], 1, vlimit)
+        step_current(model, data, currents[n], 1, vlimit, friction)
         sim[n] = drive.motor_position(model, data, r_spool) - angle0
         while j < len(meas) and meas[j][0] <= t + model.opt.timestep:
             marker_err[j] = np.linalg.norm(data.site_xpos[site_ids] - meas[j][1], axis=1)

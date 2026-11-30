@@ -1,0 +1,41 @@
+{
+ "robot": "helix",
+ "variant": "no_qdd",
+ "overrides": {
+  "reg_qdd": 1e-09
+ },
+ "sim_time": 50.00099999997417,
+ "finite": true,
+ "qp_failures": 50001,
+ "reg_task_acc": 5.5,
+ "points": [
+  {
+   "err_mm": 403.5850228313404,
+   "qd_mrad": 0.00014512533090735451,
+   "settle_s": 0.34000000000000025,
+   "rate_mm_s": 0.0003537328865124522,
+   "converged": false
+  },
+  {
+   "err_mm": 470.81505312166354,
+   "qd_mrad": 1.4517448260895122e-05,
+   "settle_s": 0.0,
+   "rate_mm_s": 3.7008112851965324e-05,
+   "converged": false
+  },
+  {
+   "err_mm": 403.5850267677657,
+   "qd_mrad": 1.571897999248245e-06,
+   "settle_s": 0.0,
+   "rate_mm_s": 4.017031929310442e-06,
+   "converged": false
+  },
+  {
+   "err_mm": 330.2952081104258,
+   "qd_mrad": 1.6277323935543932e-07,
+   "settle_s": 0.0,
+   "rate_mm_s": 3.970446581664252e-07,
+   "converged": false
+  }
+ ]
+}

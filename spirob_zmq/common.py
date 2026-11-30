@@ -4,6 +4,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from spirob_zmq.tendon_friction import TendonFriction
+
 MOTOR_COMMAND = '/spirob/motor_command'
 MOTOR_STATE = '/spirob/motor_state'
 ROBOT_STATE = '/spirob/robot_state'
@@ -53,6 +55,12 @@ def load_model(node, drive_model=None):
     model = drive.load(model_path, node, drive_model)
     # Joint overrides apply to the robot's joints only (the motor model's drive joints come after them)
     n_robot = drive.robot_nq(model)
+    timestep = node.declare_parameter('model_timestep')
+    if timestep is not None:
+        timestep = float(timestep)
+        if not np.isfinite(timestep) or timestep <= 0:
+            raise ValueError('model_timestep must be finite and positive')
+        model.opt.timestep = timestep
 
     stiffness = node.declare_parameter('joint_stiffness')
     if stiffness is not None:
@@ -60,6 +68,12 @@ def load_model(node, drive_model=None):
     damping = node.declare_parameter('joint_damping')
     if damping is not None:
         model.dof_damping[:n_robot] = damping
+    for name, values in (('joint_stiffness_scale', model.jnt_stiffness[:n_robot]),
+                         ('joint_damping_scale', model.dof_damping[:n_robot])):
+        scale = float(node.declare_parameter(name, 1.0))
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError(f'{name} must be finite and positive')
+        values[:] *= scale
     frictionloss = node.declare_parameter('joint_frictionloss')
     if frictionloss is not None:
         model.dof_frictionloss[:n_robot] = frictionloss
@@ -97,10 +111,15 @@ def rest_state(node, model, data):
 
     data.qpos[:] = model.key_qpos[key_id]
     data.qvel[:] = 0.0
-    for _ in range(int(round(settle_time / model.opt.timestep))):
-        mujoco.mj_step(model, data)
+    friction = load_tendon_friction(node, model)
+    n = int(round(settle_time / model.opt.timestep))
+    if friction is None:
+        for _ in range(n):
+            mujoco.mj_step(model, data)
+    else:
+        step_current(model, data, np.zeros(model.nu), n, VoltageLimit(node), friction)
     data.time = 0.0
-    mujoco.mj_forward(model, data)
+    forward_actuation(model, data, friction)
 
 
 def substeps(model, period):
@@ -190,18 +209,54 @@ class VoltageLimit:
         return np.clip(current, *self.bounds(actuator_velocity))
 
 
-def step_current(model, data, current, n, vlimit):
-    """Advance n physics steps holding the commanded current, re-applying the voltage limit each step.
+def load_tendon_friction(node, model):
+    friction = TendonFriction(
+        model, node.declare_parameter('tendon_friction_mu', 0.0),
+        node.declare_parameter('tendon_friction_velocity_eps', 1e-4),
+    )
+    return friction if friction.enabled else None
 
-    dcmotor actuators (drive_model='motor') apply the bus limit themselves; they get the current as is.
-    """
+
+def forward_actuation(model, data, friction=None):
+    """Refresh dynamics and return the input moment, including distributed sliding if enabled."""
+    mujoco.mj_forward(model, data)
+    nominal = actuator_moment(model, data)
+    if friction is None:
+        return nominal
+    effective = friction.moment(data, nominal)
+    applied = data.qfrc_applied.copy()
+    try:
+        data.qfrc_applied[:] += friction.correction(data, nominal, effective)
+        mujoco.mj_forward(model, data)
+    finally:
+        data.qfrc_applied[:] = applied
+    return effective
+
+
+def step_current(model, data, current, n, vlimit, friction=None):
+    """Advance n steps; dcmotor drives apply their own bus limit, current sources use vlimit."""
     if model.nu and model.actuator_dyntype[0] == mujoco.mjtDyn.mjDYN_DCMOTOR:
+        if friction is not None:
+            raise ValueError('Distributed capstan friction requires drive_model=current')
         data.ctrl[:] = current
         mujoco.mj_step(model, data, n)
         return
     for _ in range(n):
+        if friction is not None:
+            mujoco.mj_step1(model, data)
         data.ctrl[:] = vlimit.clip(current, data.actuator_velocity)
-        mujoco.mj_step(model, data)
+        if friction is None:
+            mujoco.mj_step(model, data)
+        else:
+            mujoco.mj_fwdActuation(model, data)
+            nominal = actuator_moment(model, data)
+            effective = friction.moment(data, nominal)
+            applied = data.qfrc_applied.copy()
+            try:
+                data.qfrc_applied[:] += friction.correction(data, nominal, effective)
+                mujoco.mj_step2(model, data)
+            finally:
+                data.qfrc_applied[:] = applied
 
 
 def actuator_moment(model, data):

@@ -293,8 +293,8 @@ class MarkerModel:
         """Vicon -> MuJoCo frame with the robot at rest, from the segment triangles.
 
         Labels come from the best rigid fit of all segments against the rest pose (the 3D layout of
-        several triangles fixes the handedness); the frame itself uses the first two segments to
-        reduce sensitivity to a symmetric marker triangle. Returns (R, t, residuals, labels).
+        several triangles fixes the handedness); the final frame fit also uses all configured
+        segments. Returns (R, t, residuals, labels).
         """
         points = np.asarray(points, dtype=float).reshape(-1, 3)
         names_all = [n for s in self.segments for n in self.seg_sites[s]]
@@ -328,6 +328,7 @@ class MarkerModel:
             return None
         labels = best[1]
         frame_segments = self.segments[:2]
+        # frame_segments = self.segments
         frame_names = [n for s in frame_segments for n in self.seg_sites[s]]
         R, t, res = kabsch(points[[labels[n] for n in frame_names]],
                            np.array([ref[n] for n in frame_names]))

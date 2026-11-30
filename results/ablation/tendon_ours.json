@@ -1,0 +1,39 @@
+{
+ "robot": "tendon",
+ "variant": "ours",
+ "overrides": {},
+ "sim_time": 49.98000000000712,
+ "finite": true,
+ "qp_failures": 0,
+ "reg_task_acc": 0.5,
+ "points": [
+  {
+   "err_mm": 0.22614301397282213,
+   "qd_mrad": 26.635588720866686,
+   "settle_s": 1.3249999999999937,
+   "rate_mm_s": 0.5044973020251544,
+   "converged": true
+  },
+  {
+   "err_mm": 0.3019347456904001,
+   "qd_mrad": 9.093811098077866,
+   "settle_s": 0.3000000000000469,
+   "rate_mm_s": 0.7257445055597712,
+   "converged": true
+  },
+  {
+   "err_mm": 0.23868787484017495,
+   "qd_mrad": 4.817186081674773,
+   "settle_s": 0.3749999999999254,
+   "rate_mm_s": 0.5089048671870826,
+   "converged": true
+  },
+  {
+   "err_mm": 1.5086602211936406,
+   "qd_mrad": 2.6835790442104654,
+   "settle_s": 0.42499999999991545,
+   "rate_mm_s": 0.0034766249813997906,
+   "converged": true
+  }
+ ]
+}

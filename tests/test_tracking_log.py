@@ -21,7 +21,7 @@ from spirob_zmq.robots import DEFAULT_ROBOT, ROBOTS  # noqa: E402
 
 
 @pytest.fixture
-def controller(monkeypatch):
+def make_controller(monkeypatch):
     def init(self, name, params=None):
         self._params = params or {}
         self._profile = ROBOTS[DEFAULT_ROBOT]
@@ -35,9 +35,17 @@ def controller(monkeypatch):
     monkeypatch.setattr(Node, 'create_subscription',
                         lambda self, topic, cb, **kw: subscriptions.update({topic: cb}))
     monkeypatch.setattr(Node, 'create_timer', lambda *args: None)
-    node = ControlNode({'site_name': 'marker_2_seg_11', 'target_pos': [0.1, 0.2, 0.3]})
-    assert ROBOT_STATE in subscriptions and SITE_MEASUREMENT in subscriptions
-    return node, messages
+    def make(**params):
+        node = ControlNode({'site_name': 'marker_2_seg_11', 'target_pos': [0.1, 0.2, 0.3], **params})
+        assert ROBOT_STATE in subscriptions and SITE_MEASUREMENT in subscriptions
+        return node, messages
+
+    return make
+
+
+@pytest.fixture
+def controller(make_controller):
+    return make_controller()
 
 
 def test_positions_and_dropouts_are_recorded(controller):

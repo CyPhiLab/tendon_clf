@@ -12,8 +12,9 @@
         xyaxes="-1 0 0   0 0 1"
         fovy="3.25"/>
         <body name="target" pos="0.0 0 0.05" quat="0 1 0 0" mocap="true">
-        <!-- <geom type="box" size=".05 .05 .05" contype="0" conaffinity="0" rgba=".6 .3 .3 .5"/> -->
-        <site type="sphere" size="0.015" rgba="1 0.2 0.2 0.9" group="2"/>
+            <!-- A geom makes the mocap body selectable for viewer dragging. -->
+            <geom name="target_vis" type="sphere" size="0.015"
+                  contype="0" conaffinity="0" rgba="1 0.2 0.2 0.9"/>
         </body>
         <!-- <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/> -->
     </worldbody>

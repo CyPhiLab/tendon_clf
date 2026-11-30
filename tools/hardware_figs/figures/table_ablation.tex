@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\caption{Ablation of Soft ID-CLF-QP on the set-point sequence. Each row removes or changes one ingredient; all other weights are those of Table~\ref{tab:params}. Metrics as in Table~\ref{tab:combined_benchmark}. $^{\dagger}$Not converged (SS error above 20\,mm or SS error rate above 1\,mm/s).}
+\label{tab:ablation}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+& & \multicolumn{4}{c}{\textbf{SS Error (mm)}} & \multicolumn{4}{c}{\textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-10}
+\textbf{Robot} & \textbf{Variant} & P1 & P2 & P3 & P4 & P1 & P2 & P3 & P4 \\
+\midrule
+\multirow{5}{*}{Finger} & Soft ID-CLF-QP (ours) & 0.23 & 0.30 & 0.24 & 1.51 & 26.64 & 9.09 & 4.82 & 2.68 \\
+ & Full ID (all rows hard) & 117.31$^{\dagger}$ & 18.88$^{\dagger}$ & 13.41$^{\dagger}$ & 105.47$^{\dagger}$ & 1245.34$^{\dagger}$ & 1424.51$^{\dagger}$ & 1381.91$^{\dagger}$ & 4.23$^{\dagger}$ \\
+ & Soft unactuated rows ($\lambda_\mathrm{u}=10$) & 32.06$^{\dagger}$ & 19.46$^{\dagger}$ & 13.39$^{\dagger}$ & 105.49$^{\dagger}$ & 1610.95$^{\dagger}$ & 1470.61$^{\dagger}$ & 1393.77$^{\dagger}$ & 3.85$^{\dagger}$ \\
+ & No kinetic energy in CLF ($\beta=0$) & 0.18 & 0.29 & 0.24 & 1.51 & 27.34 & 9.33 & 4.88 & 2.73 \\
+ & No CLF constraint ($\rho\to 0$) & 12.56$^{\dagger}$ & 5.03$^{\dagger}$ & 26.82$^{\dagger}$ & 36.78$^{\dagger}$ & 57.76$^{\dagger}$ & 23.72$^{\dagger}$ & 32.15$^{\dagger}$ & 91.54$^{\dagger}$ \\
+\midrule
+\multirow{5}{*}{Helix} & Soft ID-CLF-QP (ours) & 8.54 & 8.42 & 8.75 & 11.74 & 1.20 & 1.98 & 0.25 & $<$0.01 \\
+ & Full ID (all rows hard) & 337.27$^{\dagger}$ & 403.23$^{\dagger}$ & 336.57$^{\dagger}$ & 262.49$^{\dagger}$ & 13.22$^{\dagger}$ & 10.67$^{\dagger}$ & 10.76$^{\dagger}$ & 9.78$^{\dagger}$ \\
+ & Soft unactuated rows ($\lambda_\mathrm{u}=10$) & 326.39$^{\dagger}$ & 389.23$^{\dagger}$ & 326.30$^{\dagger}$ & 270.65$^{\dagger}$ & 0.16$^{\dagger}$ & $<$0.01$^{\dagger}$ & 0.01$^{\dagger}$ & 0.01$^{\dagger}$ \\
+ & No kinetic energy in CLF ($\beta=0$) & 8.56 & 31.67$^{\dagger}$ & 8.75 & 11.74 & 1.23 & 0.37$^{\dagger}$ & 0.24 & $<$0.01 \\
+ & No CLF constraint ($\rho\to 0$) & 23.67$^{\dagger}$ & 18.98 & 23.37$^{\dagger}$ & 28.09$^{\dagger}$ & 0.21$^{\dagger}$ & 0.49 & 0.12$^{\dagger}$ & 2.24$^{\dagger}$ \\
+\midrule
+\multirow{5}{*}{SpiRob} & Soft ID-CLF-QP (ours) & 0.21 & 0.16 & 0.25 & 0.15 & 1.72 & 2.36 & 3.26 & 2.58 \\
+ & Full ID (all rows hard) & 8.61 & 81.38$^{\dagger}$ & 80.70$^{\dagger}$ & 81.49$^{\dagger}$ & 21.56 & 75.36$^{\dagger}$ & 70.84$^{\dagger}$ & 77.59$^{\dagger}$ \\
+ & Soft unactuated rows ($\lambda_\mathrm{u}=10$) & 30.70$^{\dagger}$ & 54.62$^{\dagger}$ & 67.10$^{\dagger}$ & 62.21$^{\dagger}$ & 18.17$^{\dagger}$ & 15.96$^{\dagger}$ & 3.72$^{\dagger}$ & 68.45$^{\dagger}$ \\
+ & No kinetic energy in CLF ($\beta=0$) & 12.74$^{\dagger}$ & 0.75$^{\dagger}$ & 144.01$^{\dagger}$ & 189.49$^{\dagger}$ & 1555.46$^{\dagger}$ & 7.15$^{\dagger}$ & 65.76$^{\dagger}$ & 70.87$^{\dagger}$ \\
+ & No CLF constraint ($\rho\to 0$) & 2.66$^{\dagger}$ & 188.86$^{\dagger}$ & 176.46$^{\dagger}$ & 211.49$^{\dagger}$ & 16.46$^{\dagger}$ & 0.97$^{\dagger}$ & 0.13$^{\dagger}$ & 0.02$^{\dagger}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

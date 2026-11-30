@@ -1,8 +1,9 @@
 """Impedance controller implementations."""
 import time
 import numpy as np
+import mujoco
 import cvxpy as cp
-from .base import BaseController, ControllerResult
+from .base import BaseController, ControllerResult, pd_acceleration_reference
 
 
 class ImpedanceController(BaseController):
@@ -35,17 +36,18 @@ class ImpedanceController(BaseController):
     where M(q) is the joint space mass matrix.
     
     Control Law:
-        τ = Jᵀ(q)[Mx(ẍd + Kp*e + Kd*ė) + Cx] + C(q,q̇) + g(q) + τp
+        f = Λ μd + h(q,q̇)
+        h = Λ J M⁻¹(Cq̇ + τp) - Λ J̇q̇
+        τ = Jᵀf
+        u = clamp(B⁺τ, umin, umax)
         
     where:
         - e = xd - x is the task space error
         - Kp, Kd are proportional and derivative gains
         - ẍd is the desired task space acceleration
-        - C(q,q̇) are Coriolis/centripetal forces
-        - g(q) are gravitational forces
-        - τp are passive forces
-        - Cx = J̄ᵀC(q,q̇)q̇ - MxJ̇(q)q̇ (task space Coriolis compensation)
-        - J̄ = M⁻¹JᵀMx is the dynamically consistent pseudoinverse
+        - μd = ẍd + Kp(xd - x) + Kd(ẋd - ẋ)
+        - Cq̇ + τp contains Coriolis, gravity, and passive compensation
+        - J̄ = M⁻¹JᵀΛ is the dynamically consistent pseudoinverse
     
     The control input is:
         u = B⁺τ
@@ -78,41 +80,39 @@ class ImpedanceController(BaseController):
     
     def __call__(self, robot, target_vel, target_acc, twist, previous_solution=None):
         """Impedance controller using on-demand robot physics interface"""
-        
-        # Update input matrix for dynamic robots
+        t_ctrl_start = time.time()
+
+        mujoco.mj_forward(robot.model, robot.data)
+        jac = robot.get_jacobian()
+        dJ_dt = robot.get_jacobian_derivative(J_precomputed=jac)
+        mujoco.mj_forward(robot.model, robot.data)
         robot.update_input_matrix()
 
-        # Get physics data on-demand
         M_inv = robot.get_mass_matrix_inverse()
-        jac = robot.get_jacobian()
-        dJ_dt = robot.get_jacobian_derivative()
         dq = robot.get_joint_velocities()
-        
-        # Impedance control using robot attributes
-        Kp = robot.Kp
-        Kd = robot.Kd
-
-        t_ctrl_start = time.time()
-        Mx_inv = jac @ M_inv @ jac.T
-        if abs(np.linalg.det(Mx_inv)) >= 1e-2:
-            Mx = np.linalg.inv(Mx_inv)
+        task_mass_inv = jac @ M_inv @ jac.T
+        condition = np.linalg.cond(task_mass_inv)
+        if np.isfinite(condition) and condition < 1e10:
+            Mx = np.linalg.solve(task_mass_inv, np.eye(task_mass_inv.shape[0]))
         else:
-            Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
-        Jbar = M_inv @ jac.T @ Mx
-        C, g = robot.get_coriolis_and_gravity()
-        ydd = target_acc + Kp * twist +  Kd * (target_vel - jac @ dq)
-        Cy = Jbar.T @ C @ dq - Mx @ dJ_dt @ dq
-        I = np.eye(robot.model.nv)
+            Mx = np.linalg.pinv(task_mass_inv, rcond=1e-8)
+        mu_des = pd_acceleration_reference(target_acc, twist, target_vel, jac @ dq, robot.Kp, robot.Kd)
+        generalized_bias = (robot.get_bias_forces() + robot.get_passive_forces()).flatten()
+        tau = robot.get_mass_matrix() @ np.linalg.pinv(jac) @ (mu_des - dJ_dt @ dq) + generalized_bias
 
-        f = Mx @ ydd + Cy + Jbar.T @ (g + robot.get_passive_forces().flatten())
-        tau = jac.T @ f + (I - jac.T @ Jbar.T) @ (C @ dq + g + robot.get_passive_forces().flatten())
-        u = robot.pinv_B @ tau
+        # Jbar = M_inv @ jac.T @ Mx
+        # C, g = robot.get_coriolis_and_gravity()
+        # ydd = mu_des
+        # Cy = Jbar.T @ C @ dq - Mx @ dJ_dt @ dq
+        # I = np.eye(robot.model.nv)
+
+        # f = Mx @ ydd + Cy + Jbar.T @ (g + robot.get_passive_forces().flatten())
+        # tau = jac.T @ f + (I - jac.T @ Jbar.T) @ (C @ dq + g + robot.get_passive_forces().flatten())
+
+        lower, upper = robot.get_control_bounds()
+        u = np.clip(robot.pinv_B @ tau, lower, upper)
         t_ctrl = time.time() - t_ctrl_start
-        try:
-            robot.apply_control_input(u)
-        except:
-            print(f"failed convergence\n")
-            pass
+        robot.apply_control_input(u)
         
         return ControllerResult(
             task_error=np.linalg.norm(twist[:3]),
@@ -123,7 +123,7 @@ class ImpedanceController(BaseController):
 class UOSCController(BaseController):
     
     def __call__(self, robot, target_vel, target_acc, twist, previous_solution=None):
-        """Impedance controller using on-demand robot physics interface"""
+        """Underactuated impedance controller using the UIC torque projection."""
         
         # Update input matrix for dynamic robots
         robot.update_input_matrix()
@@ -134,10 +134,6 @@ class UOSCController(BaseController):
         dJ_dt = robot.get_jacobian_derivative()
         dq = robot.get_joint_velocities()
         
-        # Impedance control using robot attributes
-        Kp = robot.Kp
-        Kd = robot.Kd
-
         t_ctrl_start = time.time()
         Mx_inv = jac @ M_inv @ jac.T
         if abs(np.linalg.det(Mx_inv)) >= 1e-2:
@@ -146,15 +142,30 @@ class UOSCController(BaseController):
             Mx = np.linalg.pinv(Mx_inv, rcond=1e-2)
         Jbar = M_inv @ jac.T @ Mx
         C, g = robot.get_coriolis_and_gravity()
-        ydd = target_acc + Kp * twist +  Kd * (target_vel - jac @ dq)
+        mu_des = pd_acceleration_reference(target_acc, twist, target_vel, jac @ dq, robot.Kp, robot.Kd)
+        generalized_bias = (robot.get_bias_forces() + robot.get_passive_forces()).flatten()
+
+        # # UIC: project task torque into the dynamically consistent task subspace, then choose the null torque that removes unactuated torque.
+        M = robot.get_mass_matrix()
         I = np.eye(robot.model.nv)
         Ip = robot.B @ robot.pinv_B
-        N = I - jac.T @ Jbar.T
-        tau_null = np.linalg.pinv((Ip - I) @ N, rcond=1e-8) @ (I - Ip) @ (jac.T @ Mx @ (ydd - dJ_dt @ dq) 
-                                                                          + jac.T @ Jbar.T @ (C @ dq + g + robot.get_passive_forces().flatten()))
-        tau = jac.T @ Mx @ (ydd - dJ_dt @ dq) + jac.T @ Jbar.T @ (C @ dq + g + robot.get_passive_forces().flatten()) + N @ tau_null
+        N = I - np.linalg.pinv(jac) @ jac
+        tau_IC = M @ np.linalg.pinv(jac) @ (mu_des - dJ_dt @ dq) + generalized_bias
+        # # tau_null = np.linalg.pinv((Ip - I)) @ (I - Ip) @ tau_IC
+        # tau_null = (M @ N @ np.linalg.pinv((Ip - I) @ M @ N, rcond=1e-3) @ (I - Ip) @ tau_IC)  
+        # tau = tau_IC + tau_null
 
-        u = robot.pinv_B @ tau
+        A = (I - Ip) @ M @ N
+        b = -(I - Ip) @ tau_IC
+
+        lam = 1e-10
+        z = np.linalg.solve(A.T @ A + lam * I, A.T @ b)
+
+        tau_null = M @ N @ z
+        tau = tau_IC + tau_null
+
+        lower, upper = robot.get_control_bounds()
+        u = np.clip(robot.pinv_B @ tau, lower, upper)
         t_ctrl = time.time() - t_ctrl_start
         try:
             robot.apply_control_input(u)
@@ -242,26 +253,21 @@ class ImpedanceQPController(BaseController):
         hbar = robot.TinvT @ h
         Bbar = robot.TinvT @ robot.B
         
-        Kp = robot.Kp
-        Kd = robot.Kd
-
         # Desired task acceleration 
-        mu_des = target_acc + Kp * twist + Kd * (target_vel - jac @ dq)
+        mu_des = pd_acceleration_reference(
+            target_acc, twist, target_vel, jac @ dq, robot.Kp, robot.Kd)
 
         # Generic optimization formulation (robot-agnostic)
         nu = robot.nu
         nq = robot.model.nq
         u = cp.Variable(shape=(nu, ))
         qdd = cp.Variable(shape=(nq, ))
-        N = np.eye(robot.model.nv) - np.linalg.pinv(jac) @ jac
-        qdd_null = N @ qdd
-        qdd_ref = -50 * N @ dq
 
         r_theta = Mbar @ robot.T @ qdd + hbar - Bbar @ u
-        objective = cp.Minimize(cp.square(cp.norm(dJ_dt @ dq + jac @ qdd - mu_des)) 
+        objective = cp.Minimize(robot.reg_task_acc * cp.square(
+                                    cp.norm(dJ_dt @ dq + jac @ qdd - mu_des))
                                 + robot.reg_qdd * cp.square(cp.norm(qdd))  
                                 + robot.reg_u * cp.square(cp.norm(u)) 
-                                + robot.reg_null * cp.square(cp.norm(qdd_null - qdd_ref))
                                 )
 
         constraints = [r_theta[:nu] == 0]

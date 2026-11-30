@@ -231,13 +231,16 @@ def plot_tracking(path, out):
 
     profile = ROBOTS[DEFAULT_ROBOT]
     site = profile.get('site_name', 'ee')
-    target = np.asarray(profile['target_pos'], dtype=float)
+    target = np.asarray(profile.get('target_pos', [np.nan] * 3), dtype=float)
     names = list(profile.get('site_names', []))
 
     est, _, meas, _ = load(path)
     series = marker_series(meas, est)
     curves = {}
     tracking = load_tracking(path)
+    if not tracking and (target.shape != (3,) or not np.isfinite(target).all()):
+        print(f'{path}: no recorded target or configured setpoint; skipping tracking plot')
+        return
     if tracking:
         site = tracking[0]['msg']['site_name']
         target = np.asarray(tracking[0]['msg']['target_m'], dtype=float)
@@ -282,7 +285,10 @@ def plot_tracking(path, out):
         axes[k].set_ylabel(f'{axis} error [mm]')
         axes[k].axhline(0.0, color='gray', lw=0.6)
     axes[3].set_ylabel('|error| [mm]')
-    axes[0].set_title(f'{site} - target {np.round(target, 3).tolist()}')
+    moving = any(np.asarray(targets).ndim == 2 and not np.allclose(targets, targets[0])
+                 for _, _, targets in curves.values())
+    axes[0].set_title(f'{site} - moving target' if moving
+                      else f'{site} - target {np.round(target, 3).tolist()}')
     for ax in axes:
         ax.grid(True, alpha=0.3)
         ax.legend(fontsize=8)

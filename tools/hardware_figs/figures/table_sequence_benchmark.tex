@@ -1,0 +1,29 @@
+\begin{table}[t]
+\centering
+\caption{Combined benchmark comparison for sequential set point tracking across three robot platforms (mean $\pm$ std over the 10\,s set-point holds). $^{\dagger}$Some holds did not settle. $^{\ddagger}$Failed convergence: steady-state error above 50\,\% of the step.}
+\label{tab:combined_benchmark}
+\resizebox{0.99\linewidth}{!}{%
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Robot} & \textbf{Controller} & \textbf{SS Error (mm)} & \textbf{Settling (s)} & \textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)} & \textbf{Solve (ms)} \\
+\hline
+\multirow{5}{*}{Finger}& CLF-QP & 79.65 $\pm$ 46.92 & --$^{\ddagger}$ & 822.2 $\pm$ 274.1 & 5.12 \\
+& Soft ID-CLF-QP (ours) & \textbf{0.50 $\pm$ 0.51} & \textbf{0.58 $\pm$ 0.38} & 10.8 $\pm$ 8.4 & 0.24 \\
+& IC & 0.56 $\pm$ 1.10 & 2.06 $\pm$ 2.84 & 26.7 $\pm$ 41.2 & \textbf{0.08} \\
+& UIC & 0.95 $\pm$ 1.89 & 1.93 $\pm$ 1.41 & \textbf{9.8 $\pm$ 11.8} & 0.11 \\
+& IC-QP & 0.86 $\pm$ 1.49 & 2.27 $\pm$ 0.86 & 11.5 $\pm$ 8.4 & 4.27 \\
+\hline
+\multirow{5}{*}{Helix}& CLF-QP & \multicolumn{4}{c|}{Failed (diverged)} \\
+& Soft ID-CLF-QP (ours) & \textbf{9.20 $\pm$ 1.27} & 3.01 $\pm$ 1.07 & 0.9 $\pm$ 0.7 & 0.79 \\
+& IC & 16.44 $\pm$ 1.52 & \textbf{0.52 $\pm$ 0.10} & \textbf{0.5 $\pm$ 0.4} & \textbf{0.73} \\
+& UIC & 375.35 $\pm$ 42.90 & --$^{\ddagger}$ & 3.1 $\pm$ 2.9 & 0.25 \\
+& IC-QP & 18.59 $\pm$ 2.95 & 0.79 $\pm$ 0.11 & \textbf{0.5 $\pm$ 0.4} & 5.07 \\
+\hline
+\multirow{5}{*}{SpiRob}& CLF-QP & 146.74 $\pm$ 71.17 & --$^{\ddagger}$ & 2407.9 $\pm$ 1840.0 & 5.29 \\
+& Soft ID-CLF-QP (ours) & \textbf{0.16 $\pm$ 0.07} & \textbf{2.49 $\pm$ 0.84} & \textbf{2.4 $\pm$ 0.5} & \textbf{0.50} \\
+& IC & 26.34 $\pm$ 12.02 & 3.50 $\pm$ 0.00$^{\dagger}$ & 2014.4 $\pm$ 1032.4 & 0.51 \\
+& UIC & 105.36 $\pm$ 41.88 & --$^{\ddagger}$ & 158.5 $\pm$ 271.2 & 0.37 \\
+& IC-QP & 130.32 $\pm$ 76.03 & --$^{\ddagger}$ & 73.7 $\pm$ 111.3 & 5.88 \\
+\hline
+\end{tabular}}
+\end{table}

@@ -67,16 +67,11 @@ MOTOR_RESISTANCE = 2.2
 def configure_spirob_current_source(robot):
     """Use the ZMQ current-source actuator interpretation and XML bounds."""
     # This scene compiles to current-source motors, while Robot's generic
-    # spirob_horz setup assumes dcmotor voltage inputs.  Reuse the scene's
-    # actual ctrlrange and avoid applying dcmotor force-range bounds (which are
-    # unset on these current-source actuators and therefore collapse to zero).
+    # Use the scene's ctrlrange as the input bounds (current-source actuators).
     robot.lower_bounds = robot.model.actuator_ctrlrange[:, 0].copy()
     robot.upper_bounds = robot.model.actuator_ctrlrange[:, 1].copy()
     robot.control_limits = (float(robot.lower_bounds[0]),
                             float(robot.upper_bounds[0]))
-    robot.velocity_dependent_bounds = False
-    robot.k_v = 1.0
-    robot.k_e = 0.0
     robot.include_constraint_forces = True
 
 
