@@ -28,6 +28,7 @@ from scipy import linalg
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from spirob_zmq.robots import ROBOTS  # noqa: E402
+from spirob_zmq.logfile import find_logs, read_lines  # noqa: E402
 
 PROFILE = ROBOTS['spirob_horz']
 REAL_DIR = ROOT / 'ekf_results' / 'real'
@@ -50,27 +51,26 @@ plt.rcParams.update({
 
 def load(path):
     tgt, vic, est, spd, cmd_t, fault = [], [], [], [], None, None
-    with open(path) as f:
-        for line in f:
-            if '"/spirob/motor_state"' in line[:80]:
-                continue
-            rec = json.loads(line)
-            topic, m = rec['topic'], rec['msg']
-            if topic == '/spirob/target_state':
-                tgt.append([m['stamp'], *m['position_m']])
-            elif topic == '/spirob/tracking_state':
-                if m['source'] == 'vicon' and m.get('is_valid', True):
-                    vic.append([m['stamp'], *m['position_m']])
-            elif topic == '/spirob/robot_state':
-                if m.get('is_valid', True):
-                    est.append((m['stamp'], m['q'], m['dq'], m['task_pos'], m['task_vel']))
-            elif topic == '/spirob/velocity_feedback':
-                if 'measured_speed_rad_s' in m:
-                    spd.append([m['stamp'], *m['measured_speed_rad_s']])
-            elif topic == '/spirob/motor_command' and cmd_t is None:
-                cmd_t = m['stamp']
-            elif 'fault' in m:
-                fault = m['fault']
+    for line in read_lines(path):
+        if '"/spirob/motor_state"' in line[:80]:
+            continue
+        rec = json.loads(line)
+        topic, m = rec['topic'], rec['msg']
+        if topic == '/spirob/target_state':
+            tgt.append([m['stamp'], *m['position_m']])
+        elif topic == '/spirob/tracking_state':
+            if m['source'] == 'vicon' and m.get('is_valid', True):
+                vic.append([m['stamp'], *m['position_m']])
+        elif topic == '/spirob/robot_state':
+            if m.get('is_valid', True):
+                est.append((m['stamp'], m['q'], m['dq'], m['task_pos'], m['task_vel']))
+        elif topic == '/spirob/velocity_feedback':
+            if 'measured_speed_rad_s' in m:
+                spd.append([m['stamp'], *m['measured_speed_rad_s']])
+        elif topic == '/spirob/motor_command' and cmd_t is None:
+            cmd_t = m['stamp']
+        elif 'fault' in m:
+            fault = m['fault']
     if cmd_t is None:
         raise ValueError(f'{path.name}: no motor commands (controller never started)')
     a = lambda x: np.asarray(x, float)
@@ -136,17 +136,16 @@ def process(path, beta, e, dt=0.01):
 
 def complete_runs():
     runs = []
-    for path in sorted(REAL_DIR.glob('*.jsonl')):
+    for path in find_logs(REAL_DIR):
         n_targets, fault = 0, False
         last = None
-        with open(path) as f:
-            for line in f:
-                if '"/spirob/target_state"' in line[:80]:
-                    pos = tuple(json.loads(line)['msg']['position_m'])
-                    n_targets += pos != last
-                    last = pos
-                elif '"fault"' in line:
-                    fault = True
+        for line in read_lines(path):
+            if '"/spirob/target_state"' in line[:80]:
+                pos = tuple(json.loads(line)['msg']['position_m'])
+                n_targets += pos != last
+                last = pos
+            elif '"fault"' in line:
+                fault = True
         if n_targets >= 5 and not fault:
             runs.append(path)
     return runs

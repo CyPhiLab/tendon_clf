@@ -1,4 +1,4 @@
-"""echo / hz / record topics."""
+"""echo / hz / record topics. record writes JSON lines, gzip-compressed when the output name ends in .gz."""
 
 import argparse
 import json
@@ -7,6 +7,9 @@ import time
 import zmq
 
 from spirob_zmq.core import SUB_ADDR, decode
+from spirob_zmq.logfile import open_log
+
+FLUSH_PERIOD_S = 1.0  # a killed recorder loses at most this much
 
 
 def _socket(topics):
@@ -49,11 +52,18 @@ def main(argv=None):
                     print(f'{args.topic}: {count / (now - t0):.1f} Hz', flush=True)
                     count, t0 = 0, now
         else:
-            with open(args.output, 'w') as f:
-                while True:
-                    topic, msg = decode(sock.recv_multipart())
-                    if not wanted or topic in wanted:
-                        f.write(json.dumps({'t': time.time(), 'topic': topic, 'msg': msg}) + '\n')
+            with open_log(args.output, 'w') as f:
+                last_flush = time.monotonic()
+                try:
+                    while True:
+                        topic, msg = decode(sock.recv_multipart())
+                        if not wanted or topic in wanted:
+                            f.write(json.dumps({'t': time.time(), 'topic': topic, 'msg': msg}) + '\n')
+                        if time.monotonic() - last_flush >= FLUSH_PERIOD_S:
+                            f.flush()
+                            last_flush = time.monotonic()
+                except KeyboardInterrupt:
+                    pass  # leave the with block normally, so a .gz file gets its end marker
     except KeyboardInterrupt:
         pass
 

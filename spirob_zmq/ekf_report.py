@@ -8,23 +8,23 @@ from pathlib import Path
 
 import numpy as np
 
+from spirob_zmq.logfile import read_lines, run_name
 from spirob_zmq.common import (EKF_DIAGNOSTICS, MOTOR_STATE, ROBOT_STATE, SITE_MEASUREMENT,
                                TRACKING_STATE, TRUE_STATE)
 
 
 def load(path):
     est, truth, meas, motor = [], [], [], []
-    with open(path) as f:
-        for line in f:
-            rec = json.loads(line)
-            if rec['topic'] == ROBOT_STATE:
-                est.append(rec)
-            elif rec['topic'] == TRUE_STATE:
-                truth.append(rec)
-            elif rec['topic'] == SITE_MEASUREMENT:
-                meas.append(rec)
-            elif rec['topic'] == MOTOR_STATE:
-                motor.append(rec)
+    for line in read_lines(path):
+        rec = json.loads(line)
+        if rec['topic'] == ROBOT_STATE:
+            est.append(rec)
+        elif rec['topic'] == TRUE_STATE:
+            truth.append(rec)
+        elif rec['topic'] == SITE_MEASUREMENT:
+            meas.append(rec)
+        elif rec['topic'] == MOTOR_STATE:
+            motor.append(rec)
     return est, truth, meas, motor
 
 
@@ -103,7 +103,7 @@ def plot_hardware(runs, out):
     fig, axes = plt.subplots(nrows, 1, figsize=(9, 2.2 * nrows), sharex=True, squeeze=False)
     axes = axes[:, 0]
     for path, data in runs.items():
-        label = Path(path).stem
+        label = run_name(path)
         t0 = min(m['t'][0] for m in data.values() if len(m['t']))
         for k, mid in enumerate(motor_ids):
             m = data.get(mid)
@@ -190,8 +190,7 @@ def marker_plot_path(plot):
 
 
 def load_tracking(path):
-    with open(path) as f:
-        return [rec for line in f if (rec := json.loads(line)).get('topic') == TRACKING_STATE]
+    return [rec for line in read_lines(path) if (rec := json.loads(line)).get('topic') == TRACKING_STATE]
 
 
 def export_tracking_csv(path):
@@ -199,7 +198,7 @@ def export_tracking_csv(path):
     if not records:
         print(f'{path}: no tracking-state messages; skipping tracking CSV')
         return
-    out = Path(path).with_name(f'{Path(path).stem}_tracking.csv')
+    out = Path(path).with_name(f'{run_name(path)}_tracking.csv')
     t0 = min(r['msg']['stamp'] for r in records)
     with out.open('w', newline='') as f:
         writer = csv.writer(f)
@@ -299,8 +298,7 @@ def plot_tracking(path, out):
 
 
 def load_diagnostics(path):
-    with open(path) as f:
-        return [rec for line in f if (rec := json.loads(line)).get('topic') == EKF_DIAGNOSTICS]
+    return [rec for line in read_lines(path) if (rec := json.loads(line)).get('topic') == EKF_DIAGNOSTICS]
 
 
 def summarize_diagnostics(path, records):
@@ -421,7 +419,7 @@ def plot_diagnostics(records, out):
 def extra_plots(runs, plot):
     """Marker and tracking figures, saved next to the main plot."""
     for path in runs:
-        base = Path(plot) if len(runs) == 1 else Path(plot).with_name(f'{Path(path).stem}.png')
+        base = Path(plot) if len(runs) == 1 else Path(plot).with_name(f'{run_name(path)}.png')
         plot_markers(path, marker_plot_path(base))
         plot_tracking(path, base.with_name(f'{base.stem}_tracking.png'))
         plot_diagnostics(load_diagnostics(path), base.with_name(f'{base.stem}_diagnostics.png'))
@@ -462,7 +460,7 @@ def main(argv=None):
         fig, axes = plt.subplots(nrows, 1, figsize=(9, max(8, 2.4 * nrows)), sharex=True)
         if nrows == 1:
             axes = [axes]
-        run_labels = {path: Path(path).stem for path in series}
+        run_labels = {path: run_name(path) for path in series}
         for path, data in series.items():
             t0 = data['t0']
             t, ee_err, q_err, dq_err, *_ = data['errors']

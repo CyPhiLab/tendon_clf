@@ -619,19 +619,22 @@ recorded as invalid with null position/error values, not filled from the estimat
 Estimated samples use forward kinematics of the state received by the controller;
 they are available even during its startup delay.
 
-Normal launch recording includes this topic in `ekf_results/{real,sim}/<run>.jsonl`.
-After shutdown, `ekf_report` also writes `<run>_tracking.csv` next to that JSONL,
+Normal launch recording includes this topic in `ekf_results/{real,sim}/<run>.jsonl.gz`
+(gzip-compressed JSON lines, about 6x smaller; `zcat` or `gunzip` reads them, and every tool
+here reads both `.jsonl.gz` and plain `.jsonl`). The recorder flushes once a second, so a
+recorder that was killed leaves a readable file missing at most its last second.
+After shutdown, `ekf_report` also writes `<run>_tracking.csv` next to that recording,
 with separate rows per source, sample/recording timestamps, elapsed seconds,
 XYZ/target/error columns, and validity. Sources are not interpolated or paired.
 The tracking plot uses the recorded target and site metadata for these new runs.
 Older runs still use the current profile for plotting and do not produce this CSV.
 Recording must be enabled; interrupted postprocessing can be rerun with
-`python -m spirob_zmq.ekf_report <run>.jsonl --plot <run>.png`.
+`python -m spirob_zmq.ekf_report <run>.jsonl.gz --plot <run>.png`.
 
 ```bash
 python -m spirob_zmq.topic echo /spirob/robot_state
 python -m spirob_zmq.topic hz /spirob/robot_state
-python -m spirob_zmq.topic record run.jsonl
+python -m spirob_zmq.topic record run.jsonl.gz   # gzip because of the .gz name; run.jsonl records plain text
 python -m spirob_zmq.lockstep --duration 5 --out run.jsonl
 python -m spirob_zmq.ekf_report run.jsonl --plot ekf.png   # includes estimator errors and, if recorded, motor current feedback vs commanded current
 python -m spirob_zmq.replay_hw ekf_results/real/<run>.jsonl --plot replay.png   # model, open loop on the recorded currents, vs recorded motor angles and markers

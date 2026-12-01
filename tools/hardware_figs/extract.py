@@ -1,4 +1,4 @@
-"""Reduce the hardware set-point runs (one JSONL per run) to one compact .npz per run.
+"""Reduce the hardware set-point runs (one .jsonl.gz or .jsonl per run) to one compact .npz per run.
 
 Usage: python tools/hardware_figs/extract.py <set_point_tracking dir> [cache dir]
 
@@ -13,6 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from spirob_zmq.logfile import find_logs, read_lines, run_name  # noqa: E402
+
 TOPICS = ('/spirob/tracking_state', '/spirob/site_measurement', '/spirob/robot_state',
           '/spirob/velocity_feedback', '/spirob/ekf_diagnostics', '/spirob/motor_command')
 
@@ -25,43 +28,42 @@ def extract(src, out):
     cmd_t, cmd_compute = [], []
     target, site_names = None, None
     n_partial_fb = 0
-    with open(src) as f:
-        for line in f:
-            # cheap topic filter before parsing: motor_state is ~75% of the lines
-            if '"/spirob/motor_state"' in line[:80]:
+    for line in read_lines(src):
+        # cheap topic filter before parsing: motor_state is ~75% of the lines
+        if '"/spirob/motor_state"' in line[:80]:
+            continue
+        rec = json.loads(line)
+        topic, m, t = rec['topic'], rec['msg'], rec['t']
+        if topic == '/spirob/tracking_state':
+            if m.get('is_valid', True):
+                track[m['source']].append([m['stamp'], *m['position_m']])
+                target = m['target_m']
+        elif topic == '/spirob/site_measurement':
+            vic_t.append(m['stamp'])
+            vic.append(m['data'])
+            site_names = m['site_names']
+        elif topic == '/spirob/robot_state':
+            if m.get('is_valid', True) and 'site_pos' in m:
+                est_t.append(m['stamp'])
+                est_site.append(m['site_pos'])
+                est_task.append(m['task_pos'])
+                est_q.append(m['q'])
+        elif topic == '/spirob/velocity_feedback':
+            if 'sent_current_a' not in m:
+                n_partial_fb += 1
                 continue
-            rec = json.loads(line)
-            topic, m, t = rec['topic'], rec['msg'], rec['t']
-            if topic == '/spirob/tracking_state':
-                if m.get('is_valid', True):
-                    track[m['source']].append([m['stamp'], *m['position_m']])
-                    target = m['target_m']
-            elif topic == '/spirob/site_measurement':
-                vic_t.append(m['stamp'])
-                vic.append(m['data'])
-                site_names = m['site_names']
-            elif topic == '/spirob/robot_state':
-                if m.get('is_valid', True) and 'site_pos' in m:
-                    est_t.append(m['stamp'])
-                    est_site.append(m['site_pos'])
-                    est_task.append(m['task_pos'])
-                    est_q.append(m['q'])
-            elif topic == '/spirob/velocity_feedback':
-                if 'sent_current_a' not in m:
-                    n_partial_fb += 1
-                    continue
-                fb_t.append(t)
-                fb_i.append(m['sent_current_a'])
-                fb_ref.append(m['speed_reference_rad_s'])
-                fb_meas.append(m['measured_speed_rad_s'])
-                fb_sat.append(m['saturated'])
-            elif topic == '/spirob/ekf_diagnostics':
-                ekf_t.append(m['stamp'])
-                ekf_rms.append(m['innovation_rms_m'])
-            elif topic == '/spirob/motor_command':
-                p = m.get('prediction', {})
-                cmd_t.append(t)
-                cmd_compute.append(p.get('prediction_compute_s', np.nan) + p.get('outer_compute_s', np.nan))
+            fb_t.append(t)
+            fb_i.append(m['sent_current_a'])
+            fb_ref.append(m['speed_reference_rad_s'])
+            fb_meas.append(m['measured_speed_rad_s'])
+            fb_sat.append(m['saturated'])
+        elif topic == '/spirob/ekf_diagnostics':
+            ekf_t.append(m['stamp'])
+            ekf_rms.append(m['innovation_rms_m'])
+        elif topic == '/spirob/motor_command':
+            p = m.get('prediction', {})
+            cmd_t.append(t)
+            cmd_compute.append(p.get('prediction_compute_s', np.nan) + p.get('outer_compute_s', np.nan))
     vic_tr = np.asarray(track['vicon'], float)
     t0 = vic_tr[0, 0]
     est_tr = np.asarray(track['estimated'], float)
@@ -88,8 +90,8 @@ def main():
     root = Path(sys.argv[1])
     cache = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).with_name('cache')
     jobs = []
-    for src in sorted(root.glob('*/*.jsonl')):
-        out = cache / src.parent.name / f'{src.stem}.npz'
+    for src in find_logs(root, '*/*'):
+        out = cache / src.parent.name / f'{run_name(src)}.npz'
         if out.exists():
             continue
         out.parent.mkdir(parents=True, exist_ok=True)

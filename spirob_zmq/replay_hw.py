@@ -10,7 +10,7 @@ per phase of a current_profile_node run (launch --mode real_sysid).
 -p KEY=VALUE overrides a robot-profile parameter of the model (joint_frictionloss,
 tendon_frictionloss, joint_damping, joint_stiffness, ...); --sweep KEY=V1,V2,... compares values.
 
-    python -m spirob_zmq.replay_hw ekf_results/real/<run>.jsonl --plot replay.png
+    python -m spirob_zmq.replay_hw ekf_results/real/<run>.jsonl.gz --plot replay.png
     python -m spirob_zmq.replay_hw <run>.jsonl --sweep tendon_frictionloss=2.5,3.5,4.5 -p joint_frictionloss=0.02
     python -m spirob_zmq.replay_hw <run>.jsonl -p drive_model='"motor"' --plot replay.png   # drives with stick-slip
 
@@ -29,6 +29,7 @@ from spirob_zmq.common import (INITIAL_STATE, MOTOR_COMMAND, MOTOR_STATE, SITE_M
                                VoltageLimit, load_model, load_tendon_friction, rest_state, step_current)
 from spirob_zmq.robots import DEFAULT_ROBOT, ROBOTS
 from spirob_zmq import drive
+from spirob_zmq.logfile import read_lines
 
 
 def load(path, motor_ids, measured):
@@ -37,7 +38,7 @@ def load(path, motor_ids, measured):
     # Marker stamps from a real-time simulation are in simulated time, the motor stamps in wall time;
     # then fall back to the recorder's receive time for the marker topics
     clock_offset = None
-    for line in open(path):
+    for line in read_lines(path):
         r = json.loads(line)
         topic, m = r['topic'], r['msg']
         if topic in (INITIAL_STATE, SITE_MEASUREMENT):

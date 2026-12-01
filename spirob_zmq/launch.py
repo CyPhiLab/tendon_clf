@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from spirob_zmq.core import REPO_ROOT
+from spirob_zmq.logfile import SUFFIX, run_name
 
 LAUNCHES = {
     'ekf': ['virtual_measurement_node', 'state_estimation_node', 'control_node',
@@ -155,7 +156,7 @@ def main(argv=None):
     if not args.no_record:
         out_dir = RESULTS_DIR / RESULTS_SUBDIR[args.mode]
         out_dir.mkdir(parents=True, exist_ok=True)
-        record_path = out_dir / f'{args.name or time.strftime("%Y%m%d_%H%M%S")}.jsonl'
+        record_path = out_dir / f'{args.name or time.strftime("%Y%m%d_%H%M%S")}{SUFFIX}'
         spawn('recorder', [sys.executable, '-m', 'spirob_zmq.topic', 'record', str(record_path)])
         time.sleep(0.2)  # subscribe before nodes start publishing
 
@@ -196,7 +197,7 @@ def main(argv=None):
                 proc.kill()
 
     if record_path is not None and record_path.exists() and record_path.stat().st_size > 0:
-        plot_path = record_path.with_suffix('.png')
+        plot_path = record_path.with_name(f'{run_name(record_path)}.png')
         print(f'[launch] recorded {record_path}; plotting {plot_path}', flush=True)
         try:
             subprocess.run([sys.executable, '-m', REPORT.get(args.mode, 'spirob_zmq.ekf_report'),

@@ -10,6 +10,7 @@ import time
 from spirob_zmq.core import _to_jsonable
 from spirob_zmq.launch import LAUNCHES, MODE_PARAMS, VIEWER_NODES, _split_params
 from spirob_zmq.core import parse_params
+from spirob_zmq.logfile import open_log
 
 
 class Lockstep:
@@ -71,7 +72,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--mode', choices=sorted(LAUNCHES), default='ekf')
     parser.add_argument('--duration', type=float, default=5.0, help='simulated seconds')
-    parser.add_argument('--out', default='lockstep.jsonl')
+    parser.add_argument('--out', default='lockstep.jsonl', help='JSON lines; gzip-compressed if the name ends in .gz')
     parser.add_argument('-p', '--param', action='append', default=[], metavar='[NODE.]KEY=VALUE')
     args = parser.parse_args(argv)
 
@@ -83,7 +84,7 @@ def main(argv=None):
     t0 = time.perf_counter()
     sim.run(args.duration)
     wall = time.perf_counter() - t0
-    with open(args.out, 'w') as f:
+    with open_log(args.out, 'w') as f:
         for rec in sim.records:
             f.write(json.dumps(rec) + '\n')
     for node in sim.nodes:
