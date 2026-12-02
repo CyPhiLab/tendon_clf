@@ -295,6 +295,25 @@ def set_target(target_pos, model_name):
 
     return targets[target_pos]
 
+class SimulationDiverged(RuntimeError):
+    """A run that stopped early (bad qacc or a controller error).
+
+    `logs` holds the trimmed logs up to that point, as simulate_model returns them, and `time` the
+    simulated time at which it stopped.
+    """
+
+    def __init__(self, message, logs, sim_time):
+        super().__init__(message)
+        self.logs = logs
+        self.time = sim_time
+
+
+def _trim_logs(logs, log_idx, qpos_rows):
+    trimmed = {key: arr[:qpos_rows] if key in ('qpos', 'qpos_time') else arr[:log_idx]
+               for key, arr in logs.items()}
+    return trimmed
+
+
 def _create_log_arrays(num_steps, control_scheme, experiment, nu, nv):
     """Pre-allocate logging arrays based on what we actually need"""
     logs = {
@@ -346,7 +365,7 @@ def _log_simulation_data(logs, log_idx, data, control_scheme, experiment, result
 def simulate_model(headless=False, control_scheme=None, target_pos=None, controller=None,
                    experiment=None, model_name=None, sim_duration=10.0,
                    omega='omg1', record_video=False, video_fps=30,
-                   sweep_omega=None, timestep=None, beta=None, full_id=None):
+                   sweep_omega=None, timestep=None, beta=None, full_id=None, log_qpos=False):
     """Run physics simulation with specified controller and robot.
 
     `sweep_omega` overrides the rate of the named sweep trajectory, in rad/s.
@@ -362,6 +381,12 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
     `full_id` (ID-CLF-QP only) enforces all rows of the transformed inverse
     dynamics as hard constraints instead of only the actuated rows. None keeps
     the robot default (robot.full_id).
+
+    `log_qpos` also records data.qpos (and its time) after every physics step, as logs['qpos'] and
+    logs['qpos_time'], for rendering a run afterwards (the other logs are every 5 steps).
+
+    A run that diverges or whose controller fails raises SimulationDiverged (a RuntimeError) that
+    carries the logs up to that point.
     """
     
     # print(f"Simulating {model_name} with {control_scheme}")
@@ -395,6 +420,10 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
     max_log_steps = max_steps // log_frequency + 1
     
     logs = _create_log_arrays(max_log_steps, control_scheme, experiment, robot.nu, robot.model.nv)
+    if log_qpos:
+        logs['qpos'] = np.zeros((max_steps, robot.model.nq))
+        logs['qpos_time'] = np.zeros(max_steps)
+    qpos_rows = 0
     
     t = 0.0
     step_count = 0
@@ -471,7 +500,12 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
             # MuJoCo resets the state after a bad acceleration and carries on; stop instead, so a
             # diverged run is reported rather than logged as data
             if robot.data.warning[mujoco.mjtWarning.mjWARN_BADQACC].number > 0:
-                raise RuntimeError(f"simulation unstable (bad qacc) at t = {robot.data.time:.3f} s")
+                raise SimulationDiverged(f"simulation unstable (bad qacc) at t = {robot.data.time:.3f} s",
+                                         _trim_logs(logs, log_idx, qpos_rows), robot.data.time)
+            if log_qpos and qpos_rows < max_steps:
+                logs['qpos'][qpos_rows] = robot.data.qpos
+                logs['qpos_time'][qpos_rows] = robot.data.time
+                qpos_rows += 1
             
             # Log data periodically
             if step_count % log_frequency == 0 and log_idx < max_log_steps:
@@ -500,6 +534,11 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
             
             
                 
+    except SimulationDiverged:
+        raise
+    except Exception as error:
+        raise SimulationDiverged(f"{type(error).__name__} at t = {robot.data.time:.3f} s: {error}",
+                                 _trim_logs(logs, log_idx, qpos_rows), robot.data.time) from error
     finally:
         if viewer is not None:
             viewer.close()
@@ -508,12 +547,7 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
 
     
     # Trim arrays to actual logged data
-    actual_logs = {}
-    for key, arr in logs.items():
-        if arr.ndim == 1:
-            actual_logs[key] = arr[:log_idx]
-        else:
-            actual_logs[key] = arr[:log_idx]
+    actual_logs = _trim_logs(logs, log_idx, qpos_rows)
     print(f"Average Control Time {np.mean(actual_logs['ctrl_time']):.6f} seconds")
     print(f"Simulation finished after {actual_logs['sim_time'][-1]} seconds")
 

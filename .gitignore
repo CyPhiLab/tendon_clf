@@ -42,3 +42,7 @@ spirob_zmq/.venv/
 
 # Generated EKF recordings and plots
 ekf_results/
+
+# Project video: simulation cache, rendered segments, output
+tools/video/cache/
+tools/video/out/

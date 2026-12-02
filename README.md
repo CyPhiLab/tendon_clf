@@ -103,6 +103,22 @@ See [`spirob_zmq/README.md`](spirob_zmq/README.md).
 2. Add robot configuration in `robot.py` initialization
 3. Update choices in `run.py` argument parser
 
+### Project Video
+
+`tools/video/make_video.py` builds the project video (under 2 minutes and 50 MB) from the paper's
+simulations, the sequential set-point hardware runs and the lab's hardware footage:
+
+```bash
+python tools/video/make_video.py all --jobs 2
+```
+
+It runs the 15 simulation sequences (3 robots x 5 controllers, cached in `tools/video/cache/`),
+renders each segment, and encodes two files: `tools/video/out/clf_soft_robots.mp4`, and
+`clf_soft_robots_anonymous.mp4` for double-blind review (no names, lab or repository link).
+`--version named` or `--version anonymous` builds just one. All on-screen text is in `storyboard()`
+in the script; `stills` writes one PNG per segment for checking, and `--movies` and `--hw-dir` point
+at the footage and hardware runs if they aren't at the default OneDrive paths.
+
 ## Hardware Debugging
 
 ### PCAN CAN Bus Setup (AK Motor Control)
