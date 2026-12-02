@@ -2,7 +2,10 @@
 import time
 import numpy as np
 import mujoco
-import cvxpy as cp
+try:
+    import daqp
+except ImportError:  # Allow other controllers to load without DAQP installed.
+    daqp = None
 from .base import BaseController, ControllerResult, pd_acceleration_reference
 
 
@@ -257,64 +260,48 @@ class ImpedanceQPController(BaseController):
         mu_des = pd_acceleration_reference(
             target_acc, twist, target_vel, jac @ dq, robot.Kp, robot.Kd)
 
-        # Generic optimization formulation (robot-agnostic)
+        # QP over z = [qdd; u], solved with DAQP (1/2 z'Hz + g'z s.t. blower <= A z <= bupper):
+        #   minimize  w1 ||J qdd + Jdot qdot - mu_des||^2 + w2 ||qdd||^2 + w3 ||u||^2
+        #   s.t.      (Mbar T qdd + hbar - Bbar u)[:n_act] = 0,  u_min <= u <= u_max
         nu = robot.nu
-        nq = robot.model.nq
-        u = cp.Variable(shape=(nu, ))
-        qdd = cp.Variable(shape=(nq, ))
+        nv = robot.model.nv
+        n_act = robot.n_act
+        i_qdd, i_u = slice(0, nv), slice(nv, nv + nu)
+        w1 = float(robot.reg_task_acc)
+        H = np.zeros((nv + nu, nv + nu))
+        g = np.zeros(nv + nu)
+        H[i_qdd, i_qdd] = 2.0 * (w1 * jac.T @ jac + robot.reg_qdd * np.eye(nv))
+        H[i_u, i_u] = 2.0 * robot.reg_u * np.eye(nu)
+        g[i_qdd] = 2.0 * w1 * jac.T @ (dJ_dt @ dq - mu_des)
 
-        r_theta = Mbar @ robot.T @ qdd + hbar - Bbar @ u
-        objective = cp.Minimize(robot.reg_task_acc * cp.square(
-                                    cp.norm(dJ_dt @ dq + jac @ qdd - mu_des))
-                                + robot.reg_qdd * cp.square(cp.norm(qdd))  
-                                + robot.reg_u * cp.square(cp.norm(u)) 
-                                )
+        lb, ub = robot.get_control_bounds()
+        A = np.zeros((n_act + nu, nv + nu))
+        A[:n_act, i_qdd] = (Mbar @ robot.T)[:n_act, :]
+        A[:n_act, i_u] = -Bbar[:n_act, :]
+        A[n_act:, i_u] = np.eye(nu)
+        bu = np.concatenate((-hbar[:n_act], ub))
+        bl = np.concatenate((-hbar[:n_act], lb))
+        sense = np.zeros(n_act + nu, dtype=np.intc)
+        sense[:n_act] = 5  # DAQP equality constraint
 
-        # Actuated rows only: nu of them when underactuated, all nv when fully actuated.
-        constraints = [r_theta[:robot.n_act] == 0]
-        constraints += robot.get_control_constraints(u)
-
-        prob = cp.Problem(objective=objective, constraints=constraints)
-        
-        # Warm start with previous solution if available
-        if previous_solution is not None:
-            try:
-                u.value = previous_solution['u']
-                qdd.value = previous_solution['qdd'] 
-            except:
-                pass  # If warm start fails, proceed without it
+        t_ctrl_start = time.time()
         try:
-            t_ctrl_start = time.time()
-            prob.solve(solver=cp.SCS, verbose=False, warm_start=True)
-            t_ctrl = time.time() - t_ctrl_start
-            if u.value is not None:
-                robot.apply_control_input(u.value)
+            z, _, exitflag, _ = daqp.solve(np.ascontiguousarray(H), np.ascontiguousarray(g),
+                                           np.ascontiguousarray(A), bu, bl, sense)
+        except Exception as exc:
+            z, exitflag = None, None
+            print(f"DAQP solve failed: {exc}; applying zero input")
+        t_ctrl = time.time() - t_ctrl_start
 
-                current_solution = {
-                    'u': u.value.copy(),
-                    'qdd': qdd.value.copy()
-                }
-
-                return ControllerResult(
-                    task_error=np.linalg.norm(twist[:3]),
-                    control_input=u.value.copy(),
-                    previous_solution=current_solution,
-                    t_ctrl=t_ctrl
-                )
-            else:
-                print(f"failed convergence - no solution\n")
-                return ControllerResult(
-                    task_error=np.linalg.norm(twist[:3]),
-                    control_input=np.zeros((nu, 1)),
-                    previous_solution=previous_solution,
-                    t_ctrl=t_ctrl
-                )
-        except Exception as e:
-            print(f"failed convergence - exception: {e}\n")
-            return ControllerResult(
-                task_error=np.linalg.norm(twist[:3]),
-                control_input=np.zeros((nu, 1)),
-                previous_solution=previous_solution,
-                t_ctrl=t_ctrl
-            )
+        if z is not None and exitflag >= 1:
+            u_val = np.clip(z[i_u], lb, ub)
+            solution = {'u': u_val.copy(), 'qdd': z[i_qdd].copy()}
+        else:
+            if exitflag is not None:
+                print(f"DAQP did not find an optimum (exit flag {exitflag}); applying zero input")
+            u_val = np.zeros(nu)
+            solution = previous_solution
+        robot.apply_control_input(u_val)
+        return ControllerResult(task_error=np.linalg.norm(twist[:3]), control_input=u_val.copy(),
+                                previous_solution=solution, t_ctrl=t_ctrl)
         

@@ -458,9 +458,11 @@ def simulate_model(headless=False, control_scheme=None, target_pos=None, control
             target_vel, target_acc, twist = robot.compute_target_data(experiment, target)
             
             # Call controller directly 
-            # t_ctrl_start = time.time()
+            # Control time is the whole controller call (model queries, QP setup, solve, input),
+            # timed here so every controller is measured the same way.
+            t_ctrl_start = time.perf_counter()
             result = controller(robot, target_vel, target_acc, twist, previous_solution)
-            t_ctrl = result.t_ctrl if result.t_ctrl is not None else 0.0
+            t_ctrl = time.perf_counter() - t_ctrl_start
             # Update previous_solution from result
             previous_solution = result.previous_solution
             
