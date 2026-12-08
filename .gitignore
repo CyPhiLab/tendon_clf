@@ -46,3 +46,9 @@ ekf_results/
 # Project video: simulation cache, rendered segments, output
 tools/video/cache/
 tools/video/out/
+
+# Sampled set-point study data
+results/sampled/
+
+# uv virtual environment
+.venv/

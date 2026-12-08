@@ -1,0 +1,19 @@
+[project]
+name = "tendon-clf"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "cvxpy>=1.9.4",
+    "daqp>=0.11.2",
+    "imageio>=2.38.2",
+    "matplotlib>=3.11.2",
+    "mjtrajopt",
+    "mujoco>=3.10",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pyflakes>=4.1.0",
+    "scipy>=1.18.1",
+]
+
+[tool.uv.sources]
+mjtrajopt = { git = "ssh://git@github.com/CyPhiLab/mjtrajopt.git", rev = "6c95214" }   # private repo: needs CyPhiLab SSH access
