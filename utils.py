@@ -253,6 +253,8 @@ def circular_trajectory(t, model_name, omega, omega_key=None):
     return {"pos": pos, "vel": vel, "acc": acc}
 
 def set_target(target_pos, model_name):
+    if not isinstance(target_pos, str):   # an explicit position (sampled set points), not a named target
+        return np.asarray(target_pos, dtype=float).copy()
     if model_name == 'spirob_horz':
         theta = {'pos1': 0.0, 'pos2': np.pi / 2, 'pos3': np.pi, 'pos4': 3 * np.pi / 2}
         return _spirob_horz_circle(theta[target_pos])[0]
