@@ -144,7 +144,7 @@ class Robot:
             
         elif self.model_name == 'spirob_horz':
             self.task_site_name = SPIROB_TRACKED_SITE
-            self.beta = 200.0
+            self.beta = 50.0   # 200 before 2026-12-08; 50 tracks planned trajectories about 2x better (planning/README.md)
             self.reg_task_acc = 0.5
             self.task_dim = 3
             self.nu = self.model.nu
