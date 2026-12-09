@@ -75,6 +75,7 @@ def main():
                 show.append((v, f'{b} (tuned: {chosen[b]})'))
             elif any(f'{b} tuned' in res[k] for k in keys):
                 show.append((f'{b} tuned', f'{b} (tuned: {TUNED[b]})'))
+        show.append(('MJPC tracker', 'MJPC tracker (tuned; perfect model + preview, ~0.15x real time)'))   # planning/mjpc_track.py
         lines += [f'\n### {s.capitalize()} set: mean distance from the planned tip path (mm), cells = mjtrajopt plan / MJPC plan\n',
                   '| Controller | ' + ' | '.join(paths) + ' | **Avg** | Worst | Avg vs desired |', '|---|' + '---|' * (len(paths) + 3)]
         for v, label in show:
