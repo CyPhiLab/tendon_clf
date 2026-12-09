@@ -163,6 +163,16 @@ class IDCLFQPController(BaseController):
             clf_const += beta * float(dq @ robot.actuator_bias_torque)
         clf_rhs_val = -V / eps - clf_const
 
+        # Implicit-horizon mass (robot.id_horizon = dt_h > 0): on damping-dominated joints a
+        # force produces M^-1 f only for an instant; over dt_h the damping and stiffness forces
+        # respond, and linearizing them at the end of the horizon gives
+        #   (M + dt_h D + dt_h^2 K) qdd_avg + h = B u.
+        # The kinetic energy above keeps the true M.
+        horizon = float(getattr(robot, 'id_horizon', 0.0))
+        if horizon > 0.0:
+            K = robot.model.jnt_stiffness[robot.model.dof_jntid]
+            M = M + np.diag(horizon * robot.model.dof_damping + horizon**2 * K)
+
         # Transformed inverse dynamics
         Mbar = robot.TinvT @ M @ robot.Tinv
         hbar = robot.TinvT @ h

@@ -27,7 +27,7 @@ class Robot:
 
     # Robots driven through tendons, where B must be rebuilt from
     # data.actuator_moment every step rather than held static.
-    TENDON_ROBOTS = ('spirob_horz',)
+    TENDON_ROBOTS = ('spirob_horz', 'helix_tendon')
     # Robots driven by MuJoCo muscle actuators. B is rebuilt every step from
     # the moment arms and the force-length-velocity gain, the input u is the
     # muscle activation, and the passive muscle force goes into h.
@@ -47,6 +47,11 @@ class Robot:
         self.timestep = None         # None -> keep the model's own timestep
         self.beta = 0.0  # default kinetic-energy weight; robot configs may override
         self.include_constraint_forces = False  # carry qfrc_constraint in h
+        # With include_constraint_forces: drop the contact rows and keep only the
+        # joint-limit and friction-loss forces in h.
+        self.constraint_exclude_contact = False
+        # ID-CLF-QP: plan with the implicit-horizon mass M + dt_h D + dt_h^2 K (0 = off).
+        self.id_horizon = 0.0
         # Generalized force from actuator terms that do not scale with u (the
         # passive muscle force); kept in h. Zero for the non-muscle robots.
         self.actuator_bias_torque = np.zeros(self.model.nv)
@@ -64,6 +69,11 @@ class Robot:
 
     def _load_model(self, model_path: Path = None):
         """Load MuJoCo model from standard path convention"""
+        if model_path is None and self.model_name == 'helix_tendon':
+            # The tendon-driven helix of helix_clf.py; its loader adds the
+            # "target" mocap body and the "side" camera to helix_body_copy.xml.
+            from helix_clf import XML_PATH, load_model
+            return load_model(XML_PATH)
         if model_path is None:
             model_path = self.MODEL_PATH_OVERRIDES.get(
                 self.model_name,
@@ -213,10 +223,44 @@ class Robot:
             self.update_input_matrix()
             self.B_applied = np.eye(self.nu)
 
-        if self.control_scheme == 'id_clf_qp':
+        elif self.model_name == 'helix_tendon':
+            # Tendon-driven helix (helix_body_copy.xml, as in helix_clf.py):
+            # 36 DoF, 9 cables, B(q) rebuilt from the actuator moments.
+            self.task_site_name = 'ee'
+            self.task_dim = 3
+            self.nu = self.model.nu
+            self.lower_bounds = self.model.actuator_ctrlrange[:, 0].copy()
+            self.upper_bounds = self.model.actuator_ctrlrange[:, 1].copy()
+            self.control_limits = (float(self.lower_bounds[0]),
+                                   float(self.upper_bounds[0]))
+            self.pinv_rcond = 1e-8
+            self.override_passives = False   # keep the XML stiffness and damping
+            self.passive_sign = -1
+            self.settle_time = 2.0
+            self.update_input_matrix()
+            self.B_applied = np.eye(self.nu)
+            self.sel = np.ones((self.nu, 1))
+            # helix_clf.py's tuned preset (without its implicit-horizon mass).
+            self.beta = 0.0
+            self.Kp = 1000.0
+            self.Kd = 2 * np.sqrt(self.Kp)
+            self.e = 0.03
+            self.reg_task_acc = 0.5
+            self.reg_qdd = 0.5
+            self.reg_u = 0.01
+            self.reg_dl = 1000
+            if self.control_scheme == 'id_clf_qp':
+                # As helix_clf.py's tuned run: the damping-dominated joints need the
+                # implicit-horizon mass, and h carries the joint-limit (not contact) forces.
+                self.id_horizon = 0.02
+                self.include_constraint_forces = True
+                self.constraint_exclude_contact = True
+
+        if self.control_scheme == 'id_clf_qp' and self.model_name != 'helix_tendon':
             self.reg_qdd = 2.0
             self.reg_u = 1.5
             self.reg_dl = 1000.0
+        if self.control_scheme == 'id_clf_qp':
             self.reg_unact = 0.0
             self.full_id = False
 
@@ -242,10 +286,23 @@ class Robot:
         """Get passive forces with correct sign for each robot (plus constraint forces if enabled)."""
         passive = self.passive_sign * self.data.qfrc_passive
         if self.include_constraint_forces:
-            passive = passive - self.data.qfrc_constraint
+            passive = passive - self.get_constraint_force()
         # Passive muscle force: in qfrc_actuator, not qfrc_passive, but it does
         # not scale with u, so it belongs with h (M qdd + h = B u).
         return passive - self.actuator_bias_torque
+
+    def get_constraint_force(self):
+        """Generalized constraint force; without the contact rows if constraint_exclude_contact."""
+        if not self.constraint_exclude_contact:
+            return self.data.qfrc_constraint.copy()
+        contact = (mujoco.mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS,
+                   mujoco.mjtConstraint.mjCNSTR_CONTACT_PYRAMIDAL,
+                   mujoco.mjtConstraint.mjCNSTR_CONTACT_ELLIPTIC)
+        force = self.data.efc_force.copy()
+        force[np.isin(self.data.efc_type, contact)] = 0.0
+        out = np.zeros(self.model.nv)
+        mujoco.mj_mulJacTVec(self.model, self.data, out, force)
+        return out
 
     def get_control_constraints(self, u_var):
         """Get control constraints for optimization (robot-agnostic)"""
@@ -409,6 +466,14 @@ class Robot:
             key_id = mujoco.mj_name2id(
                 self.model, mujoco.mjtObj.mjOBJ_KEY, 'init')
             mujoco.mj_resetDataKeyframe(self.model, self.data, key_id)
+            mujoco.mj_forward(self.model, self.data)
+        elif self.model_name == 'helix_tendon':
+            # Hang under gravity with slack cables, as helix_clf.settle does.
+            self.data.ctrl[:] = 0.0
+            for _ in range(round(self.settle_time / self.model.opt.timestep)):
+                mujoco.mj_step(self.model, self.data)
+            self.data.qvel[:] = 0.0
+            self.data.time = 0.0
             mujoco.mj_forward(self.model, self.data)
         elif self.model_name == 'spirob_horz':
             key_id = mujoco.mj_name2id(
