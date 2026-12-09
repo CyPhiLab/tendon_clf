@@ -27,6 +27,7 @@ All commands run from the repo root. On zach-home, put long runs through the que
 | 2b. MJPC plan | `uv run python -u planning/plan_mjpc.py results/planning/paths/tuning/wp0.npz --check` | `$RUN_DIR/plan.npz` (about 5 min) |
 | 3. Track one plan | `uv run python -u planning/track_plan.py PLAN.npz [variants]` | scores + traces |
 | 4. Whole benchmark | `uv run python -u planning/benchmark.py --sweep` | `$RUN_DIR/<set>/<planner>/<path>/results.json` (about 3–4 h) |
+| 4b. MJPC tracker | `uv run python -u planning/mjpc_track.py` | adds "MJPC tracker" to each results.json (about 1.2 h) |
 | 5. Tables | `uv run python planning/summarize.py RUN_DIR --md OUT.md` | markdown tables |
 
 The 30 plans used for the results are committed in `results/planning/plans/{tuning,heldout}/{mjtrajopt,mjpc}/`.
@@ -60,6 +61,7 @@ held-out set (16 plans):
 
 | Controller | Avg distance from plan | Worst plan |
 |---|---|---|
+| MJPC tracker (not real time: 0.15×, perfect model, 0.5 s preview) | 3.9 mm | 7 mm |
 | **ID-CLF-QP, beta 50 (new default)** | **10.8 mm** | 27 mm |
 | ID-CLF-QP, beta 200 (previous default) | 18.7 mm | 36 mm |
 | IC-QP, tuned gains (best baseline) | 27.2 mm | 103 mm |
@@ -68,8 +70,12 @@ held-out set (16 plans):
 | UIC, default / tuned | 85.4 / 82.2 mm | 153 / 156 mm |
 | IC-QP, default | 120.4 mm | 267 mm |
 
-- **ID-CLF-QP beats every baseline on both planners' plans**, about 2.5× better on average than the best tuned
-  baseline, and far better in the worst case.
+- **ID-CLF-QP beats every real-time baseline on both planners' plans**, about 2.5× better on average than the best
+  tuned baseline, and far better in the worst case.
+- **MJPC as a tracker** (`mjpc_track.py`) is about 3× more accurate than ID-CLF-QP (3.9 vs 10.8 mm held out), but it
+  runs at about 0.15× real time with a perfect model and preview, and has brief 15–50 mm excursions on every plan. It
+  is an upper reference for what model-based optimization achieves on these plans, not a real-time alternative. On
+  hardware its perfect-model advantage would shrink.
 - **Beta 50 nearly halves the error of the previous default (200).** That is why `robot.py`'s SpiRob default changed
   on 2026-12-08. **The paper's SpiRob set-point and sequence results used beta 200 and need rerunning.**
 - **Baseline tuning transfers unevenly.** It helps IC-QP a lot (120 → 27 mm); IC, UIC and CLF-QP do about the same or
@@ -92,8 +98,6 @@ held-out set (16 plans):
     Together they fixed the snap-through (wp1: 44 → 7 mm) but gained under 1 mm on average on held-out plans.
   - A model-consistent target acceleration, constraint-force prediction, full ID and soft unactuated rows: no benefit,
     and the last two made tracking worse.
-  - MJPC as a tracker: tuned (0.5 s horizon, 64 samples) it reached 3.4–4.6 mm on the mjtrajopt plans, at 0.02–0.04×
-    real time and with random "traps".
 
 ## Files
 
@@ -105,6 +109,7 @@ held-out set (16 plans):
 | `track_plan.py` | tracking harness: controller variants, modes, scores, traces |
 | `metrics.py` | scoring |
 | `benchmark.py` / `summarize.py` | run everything / tables |
+| `mjpc_track.py` | MJPC as a tracking baseline (needs the MJPC binary); merges into the benchmark's results |
 | `hysteresis.py`, `shape_check.py` | diagnostics: history dependence, shape drift |
 | `render_plans.py`, `render_tracking.py` | videos of the plans / of controllers tracking a plan (MUJOCO_GL=egl) |
 | `../tools/refpaths.py` | robot-generated reference paths (`results/refpaths/`, source of reachable waypoints) |

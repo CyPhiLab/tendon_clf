@@ -825,6 +825,24 @@
    ],
    "holds_within_2mm": 0,
    "stop": ""
+  },
+  "track:MJPC tracker": {
+   "plan_mean": 0.004892782321178679,
+   "plan_p95": 0.01513657754545325,
+   "plan_max": 0.02999153939957153,
+   "acc_rms": 0.943792678206782,
+   "desired_mean": 0.013295691723744604,
+   "desired_p95": 0.028124481558935703,
+   "desired_max": 0.03535522631389665,
+   "hold_final": [
+    0.011356439850651342
+   ],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "wall_s": 140.4114909172058,
+   "realtime_factor": 0.15767940255726606,
+   "replay_vs_mjpc_max": 3.5155192989778927e-06,
+   "config": "--iters 1 --set w.effort=0.001 --set w.qvel=0.0001 --set agent_horizon=0.5 --set sampling_exploration=0.1 --set sampling_trajectories=32"
   }
  }
 }

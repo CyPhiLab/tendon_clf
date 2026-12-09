@@ -7,6 +7,9 @@ mode), then `planning/summarize.py results/planning/tracking --md`. Per-plan sco
 
 Metric: mean distance between the tracked tip and the planned tip path (mm). "Avg vs desired" is the error against the
 original desired path. Baseline gains are chosen on the tuning set only; the held-out set is never used for any choice.
+The "MJPC tracker" row comes from `planning/mjpc_track.py` (commit e719cf2). MJPC follows each plan's tip path with a
+perfect model and 0.5 s of preview, at about 0.15× real time; its commands are replayed and scored on tendon_clf's
+plant. All other rows are real-time feedback controllers.
 
 ### Baseline gains chosen on the tuning set (14 plans): average distance from plan (mm)
 
@@ -31,6 +34,7 @@ original desired path. Baseline gains are chosen on the tuning set only; the hel
 | IC-QP (tuned: Kp1 Kd4) | 20.7 / 21.9 | 48.9 / 32.7 | 14.3 / 18.7 | 18.5 / 23.5 | 16.0 / 24.1 | 15.9 / 22.9 | 14.9 / 13.0 | **21.8** | 48.9 | 31.1 |
 | CLF-QP (default gains) | 14.4 / 13.3 | 59.4 / 50.2 | 10.3 / 11.5 | 6.8 / 103.3 | 24.0 / 58.1 | 29.3 / 52.3 | 116.2 / 126.0 | **48.2** | 126.0 | 53.5 |
 | CLF-QP (tuned: Kp0.25 Kd1) | 14.5 / 12.9 | 51.2 / 46.5 | 9.4 / 10.2 | 17.3 / 46.8 | 24.2 / 91.3 | 35.0 / 52.1 | 125.4 / 108.6 | **46.1** | 125.4 | 51.2 |
+| MJPC tracker (tuned; perfect model + preview, ~0.15x real time) | 3.9 / 2.9 | 1.7 / 7.4 | 4.2 / 3.1 | 2.8 / 6.3 | 2.8 / 4.5 | 3.9 / 4.9 | 1.8 / 3.0 | **3.8** | 7.4 | 16.5 |
 | *(plan itself vs desired path)* | 6.7 / 9.2 | 38.8 / 17.2 | 10.8 / 11.5 | 26.2 / 15.6 | 18.7 / 13.9 | 20.3 / 12.7 | 9.4 / 6.7 | | | |
 
 ### Heldout set: mean distance from the planned tip path (mm), cells = mjtrajopt plan / MJPC plan
@@ -47,4 +51,5 @@ original desired path. Baseline gains are chosen on the tuning set only; the hel
 | IC-QP (tuned: Kp1 Kd4) | 27.5 / 17.2 | 21.1 / 19.6 | 9.9 / 23.2 | 20.9 / 19.8 | 13.5 / 46.6 | 26.8 / 28.4 | 18.4 / 27.1 | 12.3 / 102.5 | **27.2** | 102.5 | 32.2 |
 | CLF-QP (default gains) | 18.6 / 13.4 | 14.6 / 10.3 | 12.4 / 13.2 | 7.9 / 8.8 | 54.9 / 66.1 | 18.1 / 18.0 | 27.3 / 101.5 | 49.4 / 137.2 | **35.7** | 137.2 | 41.0 |
 | CLF-QP (tuned: Kp0.25 Kd1) | 12.3 / 21.8 | 14.9 / 18.3 | 13.8 / 10.3 | 6.1 / 10.1 | 67.4 / 68.4 | 19.2 / 10.6 | 45.5 / 125.3 | 49.7 / 113.7 | **38.0** | 125.3 | 43.2 |
+| MJPC tracker (tuned; perfect model + preview, ~0.15x real time) | 3.5 / 5.5 | 2.4 / 3.6 | 3.0 / 3.9 | 5.0 / 4.6 | 2.0 / 6.7 | 1.9 / 3.2 | 3.6 / 4.7 | 3.3 / 4.7 | **3.9** | 6.7 | 12.9 |
 | *(plan itself vs desired path)* | 18.9 / 14.8 | 13.6 / 12.5 | 13.4 / 9.8 | 11.4 / 11.5 | 7.3 / 6.0 | 8.0 / 8.4 | 15.2 / 10.2 | 18.2 / 12.2 | | | |
