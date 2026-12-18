@@ -52,3 +52,6 @@ results/sampled/
 
 # uv virtual environment
 .venv/
+
+# helix9 demo run logs (helix9/demo.py --log)
+helix9/logs/

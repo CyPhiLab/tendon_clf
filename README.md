@@ -61,6 +61,7 @@ See [`spirob_zmq/README.md`](spirob_zmq/README.md).
 ### Robot Models
 
 - **helix**: A high DOF soft-rigid robot inspired by wave springs. Based on https://ieeexplore.ieee.org/abstract/document/11020854
+- **helix9**: the same helix driven by its 9 Bowden cables (3 per module), the hardware's actuation. Interactive demo and test suite in `helix9/` (see `helix9/README.md`).
 - **tendon**: 4-DOF tendon-driven finger
 - **spirob_horz**: A high DOF soft-rigid robot whose shape follows a logarithmic spiral (based on https://www.sciencedirect.com/science/article/pii/S2666998624006033), mounted horizontally, with dcmotor-driven
   tendons instead of ideal force actuators. Its base is raised programmatically so
