@@ -1,0 +1,11 @@
+<!-- Cable-driven helix (helix_bowden.xml, generated from helix_body_copy.xml: 9 pull-only cable motors, 3 per module, Bowden-routed) plus the mocap target the
+     controllers use. Robot name 'helix9' in robot.py. -->
+<mujoco model="helix_tendon_control">
+    <include file="helix_bowden.xml"/>
+    <worldbody>
+        <light pos="0 0 3.5" dir="0 0 -1" directional="true"/>
+        <body name="target" pos="0 0 0.25" mocap="true">
+            <geom name="target_vis" type="sphere" size="0.015" contype="0" conaffinity="0" rgba="1 0.2 0.2 0.9"/>
+        </body>
+    </worldbody>
+</mujoco>
