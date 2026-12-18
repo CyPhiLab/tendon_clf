@@ -48,6 +48,8 @@ class Robot:
         self.timestep = None         # None -> keep the model's own timestep
         self.beta = 0.0  # default kinetic-energy weight; robot configs may override
         self.include_constraint_forces = False  # carry qfrc_constraint in h
+        self.implicit_mass = False  # ID-CLF-QP: use M + dt D (see get_mass_matrix)
+        self.act_slack = 0.0        # ID-CLF-QP: weight of the slack on the actuated rows, 0 = off
         # Generalized force from actuator terms that do not scale with u (the
         # passive muscle force); kept in h. Zero for the non-muscle robots.
         self.actuator_bias_torque = np.zeros(self.model.nv)
@@ -174,7 +176,7 @@ class Robot:
             self.reg_qdd = 0.2
             self.reg_u = 0.2
             self.reg_dl = 1000
-            self.beta = 100
+            self.beta = 100     # ID-CLF-QP's settings: see the id_clf_qp block below
 
         elif self.model_name == 'spirob_horz':
             self.task_site_name = SPIROB_TRACKED_SITE
@@ -253,6 +255,14 @@ class Robot:
             self.reg_dl = 1000.0
             self.reg_unact = 0.0
             self.full_id = False
+            if self.model_name == 'helix9':
+                # Tuned on helix9/suite.py at Kp = 90 (large, fast moves with long holds): the shared weights above
+                # plus the slack on the actuated rows, the implicit mass, a smaller input penalty and a slower
+                # Lyapunov rate (e sets both Pe and the decay rate 1/e).
+                self.reg_u = 0.2
+                self.e = 0.2
+                self.implicit_mass = True
+                self.act_slack = 300.0
 
         # Compute Control Lyapunov Function matrices
         self._setup_clf_matrices()
@@ -602,12 +612,31 @@ class Robot:
     
     # ===== ON-DEMAND PHYSICS INTERFACE =====
     
-    def get_mass_matrix(self):
-        """Compute and return mass matrix on-demand"""
+    def get_mass_matrix(self, implicit=False):
+        """Compute and return mass matrix on-demand.
+
+        With implicit=True (and an implicit/implicitfast integrator) this is M + dt D, D the joint and
+        tendon damping: MuJoCo integrates damping implicitly, qvel+ = qvel + dt (M + dt D)^-1 f(q, qvel, u),
+        so the acceleration the plant really takes for a force f is (M + dt D)^-1 f, not M^-1 f. That
+        matters where a joint's damping time constant M/D is shorter than the step (helix9's distal
+        hinges: up to ~370x).  Actuator velocity terms are not included (none on the tendon robots).
+        """
         M = np.zeros((self.model.nv, self.model.nv))
         mujoco.mj_fullM(self.model, self.data, M)
+        if implicit and self.model.opt.integrator in (
+                mujoco.mjtIntegrator.mjINT_IMPLICIT, mujoco.mjtIntegrator.mjINT_IMPLICITFAST):
+            dt = self.model.opt.timestep
+            M[np.diag_indices_from(M)] += dt * self.model.dof_damping
+            if self.model.ntendon and np.any(self.model.tendon_damping):
+                m_, d_ = self.model, self.data
+                if mujoco.mj_isSparse(m_):
+                    Jt = np.zeros((m_.ntendon, m_.nv))
+                    mujoco.mju_sparse2dense(Jt, d_.ten_J, d_.ten_J_rownnz, d_.ten_J_rowadr, d_.ten_J_colind)
+                else:
+                    Jt = d_.ten_J.reshape(m_.ntendon, m_.nv)
+                M += dt * Jt.T @ (self.model.tendon_damping[:, None] * Jt)
         return M
-        
+
     def get_mass_matrix_inverse(self):
         """Compute and return mass matrix inverse on-demand"""
         M_inv = np.zeros((self.model.nv, self.model.nv))

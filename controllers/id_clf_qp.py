@@ -45,10 +45,15 @@ class IDCLFQPController(BaseController):
     and δ ≥ 0 is a relaxation variable.
     
     Optimization Problem:
-        minimize: ‖J(q)q̈ + J̇(q)q̇ - μd‖² + λq‖q̈‖² + λu‖u‖² + λδ‖δ‖²
+        minimize: ‖J(q)q̈ + J̇(q)q̇ - μd‖² + λq‖q̈‖² + λu‖u‖² + λδ‖δ‖² + λs‖s‖²
         subject to: V̇(η) ≤ -γV(η) + δ
-                   Mq̈ + C(q,q̇) + g(q) + τp = Bu  (inverse dynamics)
+                   Mq̈ + C(q,q̇) + g(q) + τp = Bu + s  (inverse dynamics, actuated rows)
                    umin ≤ u ≤ umax                   (actuator limits)
+
+    The actuated-row slack s is optional (robot.act_slack = λs > 0; 0 or unset = off, s = 0). Without it, when an
+    actuator limit is active the QP can only meet the task term with accelerations that need torque the inputs cannot
+    give, so it plans motion the robot will not make. With it, the QP may fall short of the torque it plans for, at a
+    cost λs‖s‖²: the limit then clips the torque inside the QP, as impedance control clips its input afterwards.
     
     where μd = ẍd + Kp*e + Kd*(ẋd - ẋ) is the desired task acceleration.
     
@@ -114,7 +119,8 @@ class IDCLFQPController(BaseController):
         robot.update_input_matrix()
 
         # Get physics data on-demand
-        M     = robot.get_mass_matrix()
+        # M + dt D with robot.implicit_mass: the mass the implicit integrator effectively uses (see Robot.get_mass_matrix)
+        M     = robot.get_mass_matrix(implicit=bool(getattr(robot, 'implicit_mass', False)))
         jac   = robot.get_jacobian()
         dJ_dt = robot.get_jacobian_derivative(J_precomputed=jac)  # skip redundant kinematics
         dq    = robot.get_joint_velocities()
@@ -191,7 +197,12 @@ class IDCLFQPController(BaseController):
         i_qdd = slice(0, nv)
         i_u = slice(nv, nv + nu)
         i_dl = nv + nu
-        nvar = nv + nu + 1
+        # Optional slack on the actuated rows: B+ (M qdd + h) - u = s (in the transformed coordinates), cost
+        # act_slack ||s||^2. See the class docstring.
+        act_slack = float(getattr(robot, 'act_slack', 0.0) or 0.0)
+        n_s = robot.n_act if act_slack > 0.0 else 0
+        i_s = slice(nv + nu + 1, nv + nu + 1 + n_s)
+        nvar = nv + nu + 1 + n_s
 
         H = np.zeros((nvar, nvar), dtype=np.float64)
         g = np.zeros(nvar, dtype=np.float64)
@@ -202,6 +213,8 @@ class IDCLFQPController(BaseController):
         g[i_qdd] = 2.0 * task_acc_weight * (jac.T @ task_offset)
         H[i_u, i_u] = 2.0 * robot.reg_u * np.eye(nu)
         H[i_dl, i_dl] = 2.0 * robot.reg_dl
+        if n_s:
+            H[i_s, i_s] = 2.0 * act_slack * np.eye(n_s)
         # Soft unactuated dynamics. With the actuated rows enforced, the virtual force is
         # r = M qdd + h - B u = T[nu:]' xi, with xi the dropped rows above, and the
         # planned-minus-physical acceleration is
@@ -242,6 +255,8 @@ class IDCLFQPController(BaseController):
         b[clf_row] = clf_rhs_val
         A[dyn_rows, i_qdd] = dynamics_matrix
         A[dyn_rows, i_u] = -dynamics_input
+        if n_s:
+            A[1:1 + n_s, i_s] = -np.eye(n_s)      # the first n_act dynamics rows are the actuated ones
         b[dyn_rows] = -dynamics_offset
         A[upper_rows, i_u] = np.eye(nu)
         b[upper_rows] = ub
@@ -265,7 +280,11 @@ class IDCLFQPController(BaseController):
                     np.asarray(previous_solution["qdd"], dtype=np.float64),
                     np.asarray(previous_solution["u"], dtype=np.float64),
                     np.asarray(previous_solution["dl"], dtype=np.float64),
+                    np.asarray(previous_solution.get("s", np.zeros(n_s)), dtype=np.float64).reshape(-1)[:n_s]
+                    if n_s else np.zeros(0),
                 ))
+                if solve_options["primal_start"].shape[0] != nvar:
+                    del solve_options["primal_start"]
             except (KeyError, TypeError, ValueError):
                 pass
 
@@ -285,7 +304,7 @@ class IDCLFQPController(BaseController):
                     lyapunov_value=V,
                     previous_solution={
                         'u': u_val.copy(), 'qdd': qdd.copy(),
-                        'dl': np.array([z[i_dl]]), 'task_V': task_V,
+                        'dl': np.array([z[i_dl]]), 's': z[i_s].copy(), 'task_V': task_V,
                         'joint_kinetic_energy': kinetic_energy,
                     },
                     t_ctrl=t_ctrl,
