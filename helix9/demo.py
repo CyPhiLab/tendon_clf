@@ -15,7 +15,7 @@ Keypad 0 resets the robot to its settled start.
 
 All controllers use Kp = 90, Kd = 2 sqrt(Kp) (robot.py's helix9 gains; --kp to change). The baselines use helix9's shared
 weights, untuned for them. ID-CLF-QP on helix9 adds to the repo's weights a slack on the actuated rows (act_slack 300),
-the implicit mass M + dt D, reg_u 0.2 and e 0.2 (see robot.py, the id_clf_qp block, and helix9/README.md).
+reg_u 0.2 and e 0.2 (see robot.py, the id_clf_qp block, and helix9/README.md).
 
 Mouse: double-click the red sphere to select it, then hold Ctrl and drag with the RIGHT button to move it (Ctrl + left
 drag rotates, which does nothing here). Space pauses. On macOS run it with `mjpython helix9/demo.py` instead of `python`.
@@ -175,7 +175,7 @@ class RunLog:
         self.segment, self.events = 0, []
         r = hx.robots['id-clf-qp']
         ours = dict(reg_task_acc=r.reg_task_acc, reg_qdd=r.reg_qdd, reg_u=r.reg_u, reg_dl=r.reg_dl, beta=r.beta,
-                    e=r.e, implicit_mass=r.implicit_mass, act_slack=r.act_slack)
+                    e=r.e, act_slack=r.act_slack)
         self.meta = dict(created=datetime.datetime.now().isoformat(timespec='seconds'), argv=argv,
                          controllers=list(NAMES), kp=hx.kp, kd=hx.kd, dt=hx.dt, robot=robot, id_clf_qp=ours,
                          nu=nu, nv=nv, ctrl_range=[hx.lb.tolist(), hx.ub.tolist()],

@@ -1,0 +1,30 @@
+<mujoco model="myohand_control">
+<!-- =================================================
+	MyoSuite MyoHand (the model behind myoHandReach*/myoHandPose*): right forearm and hand,
+	23 hinge DoF, 39 muscles on spatial tendons.
+
+	Vendored from MyoHub/myo_sim (https://github.com/MyoHub/myo_sim) at commit 33f3ded
+	(2025-08-07), the last commit that ships the standalone hand/myohand.xml (MyoHand_v0.1.7):
+	assets/myohand_body.xml unchanged, assets/myohand_assets.xml with the mesh paths shortened
+	to meshes/<name>.stl and its compiler meshdir/texturedir removed, the 34 meshes it uses.
+		Copyright 2020 Vikash Kumar, Vittorio Caggiano, Huawei Wang
+		License :: Apache License, Version 2.0 (LICENSE in this folder)
+
+	Changed: the integrator, Euler -> implicitfast, for the same reason as myofinger_control.xml
+	(under co-contraction the muscles' force-velocity term is a stiff damper; explicit Euler
+	chatters). Added for this repository only: a light, the mocap "target" body the runner moves
+	to the commanded fingertip position. The MyoSuite scene (floor, logo) is left out.
+====================================================== -->
+
+	<include file="assets/myohand_assets.xml"/>
+	<compiler meshdir="meshes"/>
+	<option integrator="implicitfast"/>
+
+	<worldbody>
+		<light pos="0 -1 2.5" dir="0 0.4 -1" directional="true"/>
+		<include file="assets/myohand_body.xml"/>
+		<body name="target" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="1 0.2 0.2 0.6" contype="0" conaffinity="0"/>
+		</body>
+	</worldbody>
+</mujoco>

@@ -1,0 +1,32 @@
+<mujoco model="myohand5_control">
+<!-- =================================================
+	MyoHand with all five fingertips as the task (Robot('myohand5')): the same model as
+	myohand_control.xml (see there for the source, license and changes), with one mocap target
+	per fingertip site instead of the single "target". Each target sphere has its site's colour:
+	THtip red, IFtip green, MFtip blue, RFtip yellow, LFtip magenta.
+====================================================== -->
+
+	<include file="assets/myohand_assets.xml"/>
+	<compiler meshdir="meshes"/>
+	<option integrator="implicitfast"/>
+
+	<worldbody>
+		<light pos="0 -1 2.5" dir="0 0.4 -1" directional="true"/>
+		<include file="assets/myohand_body.xml"/>
+		<body name="target_THtip" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="1 0.2 0.2 0.6" contype="0" conaffinity="0"/>
+		</body>
+		<body name="target_IFtip" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="0.2 1 0.2 0.6" contype="0" conaffinity="0"/>
+		</body>
+		<body name="target_MFtip" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="0.3 0.3 1 0.6" contype="0" conaffinity="0"/>
+		</body>
+		<body name="target_RFtip" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="1 1 0.2 0.6" contype="0" conaffinity="0"/>
+		</body>
+		<body name="target_LFtip" pos="0 0 1" mocap="true">
+			<geom type="sphere" size="0.006" rgba="1 0.2 1 0.6" contype="0" conaffinity="0"/>
+		</body>
+	</worldbody>
+</mujoco>

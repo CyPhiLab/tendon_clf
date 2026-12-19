@@ -55,3 +55,6 @@ results/sampled/
 
 # helix9 demo run logs (helix9/demo.py --log)
 helix9/logs/
+
+# myohand demo run logs (myohand/demo.py --log)
+myohand/logs/

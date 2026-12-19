@@ -119,8 +119,7 @@ class IDCLFQPController(BaseController):
         robot.update_input_matrix()
 
         # Get physics data on-demand
-        # M + dt D with robot.implicit_mass: the mass the implicit integrator effectively uses (see Robot.get_mass_matrix)
-        M     = robot.get_mass_matrix(implicit=bool(getattr(robot, 'implicit_mass', False)))
+        M     = robot.get_mass_matrix()
         jac   = robot.get_jacobian()
         dJ_dt = robot.get_jacobian_derivative(J_precomputed=jac)  # skip redundant kinematics
         dq    = robot.get_joint_velocities()

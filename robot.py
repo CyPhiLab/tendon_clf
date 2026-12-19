@@ -24,6 +24,7 @@ class Robot:
         'helix9': Path("mujoco_models") / "helix" / "helix_tendon_control.xml",
         'tendon': Path("mujoco_models") / "tendon" / "tendon_horz_control.xml",
         'spirob_horz': Path("mujoco_models") / "spirob" / "spirob_horz_control.xml",
+        'myohand5': Path("mujoco_models") / "myohand" / "myohand5_control.xml",
     }
 
     # Robots driven through tendons, where B must be rebuilt from
@@ -32,7 +33,7 @@ class Robot:
     # Robots driven by MuJoCo muscle actuators. B is rebuilt every step from
     # the moment arms and the force-length-velocity gain, the input u is the
     # muscle activation, and the passive muscle force goes into h.
-    MUSCLE_ROBOTS = ('myofinger',)
+    MUSCLE_ROBOTS = ('myofinger', 'myohand', 'myohand5')
 
     def __init__(self, model_name: str, control_scheme: str, timestep: float = None,
                  model_path: Path = None):
@@ -48,12 +49,12 @@ class Robot:
         self.timestep = None         # None -> keep the model's own timestep
         self.beta = 0.0  # default kinetic-energy weight; robot configs may override
         self.include_constraint_forces = False  # carry qfrc_constraint in h
-        self.implicit_mass = False  # ID-CLF-QP: use M + dt D (see get_mass_matrix)
         self.act_slack = 0.0        # ID-CLF-QP: weight of the slack on the actuated rows, 0 = off
         # Generalized force from actuator terms that do not scale with u (the
         # passive muscle force); kept in h. Zero for the non-muscle robots.
         self.actuator_bias_torque = np.zeros(self.model.nv)
         self.invert_activation = False  # muscle robots: see apply_control_input
+        self.task_site_names = None     # several task sites: the task is their stacked positions (myohand5)
         self._setup_robot_config()
         # An explicit timestep from the caller beats the robot config, which in
         # turn beats whatever the model file declares.  The controller runs once
@@ -249,6 +250,35 @@ class Robot:
             self.update_input_matrix()
             self.B_applied = np.eye(self.nu)
 
+        elif self.model_name in ('myohand', 'myohand5'):
+            # MyoSuite's MyoHand (myoHandReach*/myoHandPose*): 23 hinge DoF (forearm, wrist, thumb,
+            # fingers), 39 muscles on spatial tendons. Over-actuated (nu > nv) with unilateral inputs,
+            # activation in [0, 1]. Task: the index fingertip. Settings copied from myofinger (untuned).
+            self.task_site_name = 'IFtip'
+            self.task_dim = 3
+            if self.model_name == 'myohand5':
+                # All five fingertips (as in MyoSuite's myoHandReach*): the task is their 15 stacked positions.
+                self.task_site_names = ('THtip', 'IFtip', 'MFtip', 'RFtip', 'LFtip')
+                self.task_dim = 3 * len(self.task_site_names)
+            self.nu = self.model.nu
+            self.lower_bounds = self.model.actuator_ctrlrange[:, 0].copy()
+            self.upper_bounds = self.model.actuator_ctrlrange[:, 1].copy()
+            self.control_limits = (float(self.lower_bounds[0]), float(self.upper_bounds[0]))
+            self.override_passives = False
+            self.passive_sign = -1
+            self.include_constraint_forces = True
+            self.invert_activation = True
+            self.beta = 0.0
+            self.reg_task_acc = 500.0
+            self.Kp = 400.0
+            self.Kd = 2 * np.sqrt(self.Kp)
+            self.e = 0.05
+            self.reg_qdd = 0.02
+            self.reg_u = 0.2
+            self.reg_dl = 1000
+            self.update_input_matrix()
+            self.B_applied = np.eye(self.nu)
+
         if self.control_scheme == 'id_clf_qp':
             self.reg_qdd = 2.0
             self.reg_u = 1.5
@@ -257,12 +287,18 @@ class Robot:
             self.full_id = False
             if self.model_name == 'helix9':
                 # Tuned on helix9/suite.py at Kp = 90 (large, fast moves with long holds): the shared weights above
-                # plus the slack on the actuated rows, the implicit mass, a smaller input penalty and a slower
-                # Lyapunov rate (e sets both Pe and the decay rate 1/e).
+                # plus the slack on the actuated rows, a smaller input penalty and a slower Lyapunov rate (e sets both
+                # Pe and the decay rate 1/e).
                 self.reg_u = 0.2
                 self.e = 0.2
-                self.implicit_mass = True
                 self.act_slack = 300.0
+            elif self.model_name in ('myohand', 'myohand5'):
+                # Tuned on the MyoHand (index fingertip) reach cases (~/scratch/tendon_clf/myohand, 2026-12-18): softer gains, a much
+                # smaller q-acceleration penalty and a slower Lyapunov rate. No act_slack (it hurt here).
+                self.Kp = 100.0
+                self.Kd = 2 * np.sqrt(self.Kp)
+                self.reg_qdd = 0.05
+                self.e = 0.2
 
         # Compute Control Lyapunov Function matrices
         self._setup_clf_matrices()
@@ -612,29 +648,10 @@ class Robot:
     
     # ===== ON-DEMAND PHYSICS INTERFACE =====
     
-    def get_mass_matrix(self, implicit=False):
-        """Compute and return mass matrix on-demand.
-
-        With implicit=True (and an implicit/implicitfast integrator) this is M + dt D, D the joint and
-        tendon damping: MuJoCo integrates damping implicitly, qvel+ = qvel + dt (M + dt D)^-1 f(q, qvel, u),
-        so the acceleration the plant really takes for a force f is (M + dt D)^-1 f, not M^-1 f. That
-        matters where a joint's damping time constant M/D is shorter than the step (helix9's distal
-        hinges: up to ~370x).  Actuator velocity terms are not included (none on the tendon robots).
-        """
+    def get_mass_matrix(self):
+        """Compute and return mass matrix on-demand."""
         M = np.zeros((self.model.nv, self.model.nv))
         mujoco.mj_fullM(self.model, self.data, M)
-        if implicit and self.model.opt.integrator in (
-                mujoco.mjtIntegrator.mjINT_IMPLICIT, mujoco.mjtIntegrator.mjINT_IMPLICITFAST):
-            dt = self.model.opt.timestep
-            M[np.diag_indices_from(M)] += dt * self.model.dof_damping
-            if self.model.ntendon and np.any(self.model.tendon_damping):
-                m_, d_ = self.model, self.data
-                if mujoco.mj_isSparse(m_):
-                    Jt = np.zeros((m_.ntendon, m_.nv))
-                    mujoco.mju_sparse2dense(Jt, d_.ten_J, d_.ten_J_rownnz, d_.ten_J_rowadr, d_.ten_J_colind)
-                else:
-                    Jt = d_.ten_J.reshape(m_.ntendon, m_.nv)
-                M += dt * Jt.T @ (self.model.tendon_damping[:, None] * Jt)
         return M
 
     def get_mass_matrix_inverse(self):
@@ -650,8 +667,17 @@ class Robot:
         site_id = self.model.site(site_name).id
         return self.data.site(site_id).xpos.copy()
         
+    def _stacked_site_jacobian(self):
+        """(3 k, nv) position Jacobians of the k task_site_names, stacked in order."""
+        J = np.zeros((self.task_dim, self.model.nv))
+        for i, name in enumerate(self.task_site_names):
+            mujoco.mj_jacSite(self.model, self.data, J[3 * i:3 * i + 3], None, self.model.site(name).id)
+        return J
+
     def get_jacobian(self, site_name=None):
         """Compute and return end-effector Jacobian on-demand"""
+        if site_name is None and self.task_site_names:
+            return self._stacked_site_jacobian()
         if site_name is None:
             site_name = self.task_site_name
         jac = np.zeros((6, self.model.nv))
@@ -669,6 +695,19 @@ class Robot:
             inside compute_jacobian_derivative, saving ~2 mj_kinematics + 1 mj_jacSite
             calls. Pass the result of get_jacobian() when it was just computed.
         """
+        if site_name is None and self.task_site_names:
+            # several sites: the same forward difference as compute_jacobian_derivative, on the stacked Jacobian
+            if J_precomputed is None:
+                mujoco.mj_kinematics(self.model, self.data)
+                mujoco.mj_comPos(self.model, self.data)
+                J_precomputed = self._stacked_site_jacobian()
+            qpos_backup = self.data.qpos.copy()
+            mujoco.mj_integratePos(self.model, self.data.qpos, self.data.qvel, h)
+            mujoco.mj_kinematics(self.model, self.data)
+            mujoco.mj_comPos(self.model, self.data)
+            Jh = self._stacked_site_jacobian()
+            self.data.qpos[:] = qpos_backup
+            return (Jh - J_precomputed) / h
         if site_name is None:
             site_name = self.task_site_name
         site_id = self.model.site(site_name).id

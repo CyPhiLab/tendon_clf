@@ -54,9 +54,8 @@ settings, in robot.py's `id_clf_qp` block:
    the limit clips the torque inside the QP, as IC clips its input afterwards. This is the setting that matters: with
    `act_slack` = 0 every move of 17.5 cm or more fails, and no setting of the other parameters fixed that (about 110
    tried).
-2. `implicit_mass`: M + dt·D in place of M, the mass MuJoCo's implicit damping effectively integrates.
-3. `reg_u` = 0.2 (repo default 1.5).
-4. `e` = 0.2 (repo default 0.04), used both for the Lyapunov matrix and for the required decay rate 1/e.
+2. `reg_u` = 0.2 (repo default 1.5).
+3. `e` = 0.2 (repo default 0.04), used both for the Lyapunov matrix and for the required decay rate 1/e.
 
 These were tuned on 8 of the suite's 42 cases (s1 r4 s7 r9 s12 r14 s16 r18) at Kp = 90; the other 34 do as well.
 During tuning this configuration was called `ours0s`, and after the rename `clf-slack-tuned`.
@@ -131,16 +130,18 @@ Metrics (from when the target stops): final error (mean over the last 1 s), sett
 3 s after the stop), bursts (the error climbs back more than 5 mm above its final value), tip speed during the hold,
 and the fraction of time any cable is at full pull.
 
-Results (2026-12-18, this code, all 42 cases, median [worst]):
+Results (2026-12-19, this code, all 42 cases, median [worst]):
 
 | | final mm | late max mm | cases with bursts | hold tip speed mm/s |
 |---|---|---|---|---|
 | ic | 2.0 [155] | 17.8 [206] | 29 of 42 | 59 [540] |
-| id-clf-qp | 0.4 [34] | 1.5 [110] | 7 of 42 | 6.2 [125] |
+| id-clf-qp | 0.5 [6.9] | 1.0 [254] | 13 of 42 | 4.3 [378] |
 
 IC is best on moves under 10 cm and fails on many moves of 16 cm or more (bursts: a cable slams to full pull while the
-target is still). ID-CLF-QP ends within 1 mm on every move up to 25 cm and within 5 mm on 40 of 42 cases; its failures
-are the two moves to the farthest target (41 cm, `s19` and `r19`).
+target is still). ID-CLF-QP ends within 5 mm on 41 of 42 cases; the miss is `r19` (6.9 mm), the ramp to the farthest target (41 cm).
+Most moves end within 1 mm; the exceptions are 1–3 mm offsets on four moves of 9–10 cm (`s6`, `r4`, `s7`, `r7`) and
+2–5 mm on the moves of 35 cm or more. Its bursts are mostly small (late max under 18 mm), except on the far moves
+`s17` (30 mm), `s19` (91 mm) and `r19` (254 mm).
 
 The long moves are sensitive: a 1 µm shift of the target, or a 1e-8 difference in the solver's warm start, can change
 how a run ends. Rerunning the 24 cases of 15 cm or more 4 times each (unshifted, and the target shifted 1 µm in 3
@@ -149,10 +150,11 @@ random directions):
 | | runs ending within 5 mm | runs with late max under 10 mm | median final mm [worst] |
 |---|---|---|---|
 | ic | 42 of 96 | 15 of 96 | 8.9 [170] |
-| id-clf-qp | 90 of 96 | 85 of 96 | 0.3 [70] |
+| id-clf-qp | 94 of 96 | 87 of 96 | 0.3 [69] |
 
-ID-CLF-QP's misses: `s19` in all 4 runs (34–70 mm off), `r19` in 1 of 4 (32 mm), `s18` in 1 of 4 (6 mm). So the instant
-41 cm step is a real failure, and a single run of the far targets is not a reliable result for either controller.
+ID-CLF-QP's misses are both `r19` (6.9 and 69 mm off, in 2 of 4 runs); `s19` ends 3.5–4.7 mm off in all 4. So the
+41 cm target is the edge of what it does reliably, and a single run of the far targets is not a reliable result for
+either controller.
 
 ## Differences from run.py and the planning benchmark
 
