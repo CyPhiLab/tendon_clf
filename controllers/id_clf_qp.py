@@ -248,10 +248,15 @@ class IDCLFQPController(BaseController):
         lower_rows = slice(1 + n_dyn + nu, 1 + n_dyn + 2 * nu)
         A = np.zeros((1 + n_dyn + 2 * nu, nvar), dtype=np.float64)
         b = np.empty(A.shape[0], dtype=np.float64)
-        A[clf_row, i_qdd] = clf_coeff
-        A[clf_row, i_u] = clf_u_coeff
-        A[clf_row, i_dl] = -1.0
-        b[clf_row] = clf_rhs_val
+        if getattr(robot, 'use_clf', True):
+            A[clf_row, i_qdd] = clf_coeff
+            A[clf_row, i_u] = clf_u_coeff
+            A[clf_row, i_dl] = -1.0
+            b[clf_row] = clf_rhs_val
+        else:
+            # Ablation (robot.use_clf = False): the CLF row is dropped. It is kept as an always-inactive row (zero
+            # coefficients, infinite bound) so the QP's layout is unchanged; delta then appears only in the cost and is 0.
+            b[clf_row] = 1e20
         A[dyn_rows, i_qdd] = dynamics_matrix
         A[dyn_rows, i_u] = -dynamics_input
         if n_s:

@@ -1,0 +1,49 @@
+{
+ "robot": "spirob_horz",
+ "variant": "no_clf_rho0",
+ "overrides": {
+  "reg_dl": 1e-09
+ },
+ "sim_time": 50.00099999997417,
+ "finite": true,
+ "qp_failures": 0,
+ "reg_task_acc": 0.5,
+ "points": [
+  {
+   "err_mm": 2.662217326083316,
+   "qd_mrad": 16.458524693108945,
+   "settle_s": 4.164999999999726,
+   "rate_mm_s": 8.556896809018099,
+   "drift_mm_s": 0.8228030594833905,
+   "converged_drift": true,
+   "converged": false
+  },
+  {
+   "err_mm": 188.86393905607255,
+   "qd_mrad": 0.9699029809048262,
+   "settle_s": 2.7199999999984925,
+   "rate_mm_s": 0.04925257289893157,
+   "drift_mm_s": 0.04909007793526123,
+   "converged_drift": false,
+   "converged": false
+  },
+  {
+   "err_mm": 176.4639239381012,
+   "qd_mrad": 0.12942032221739472,
+   "settle_s": 0.0,
+   "rate_mm_s": 0.005912177703272228,
+   "drift_mm_s": 0.005895394162223556,
+   "converged_drift": false,
+   "converged": false
+  },
+  {
+   "err_mm": 211.48598677950434,
+   "qd_mrad": 0.016866672364125854,
+   "settle_s": 0.0,
+   "rate_mm_s": 0.00035207695739245725,
+   "drift_mm_s": 0.00035109447994442457,
+   "converged_drift": false,
+   "converged": false
+  }
+ ]
+}

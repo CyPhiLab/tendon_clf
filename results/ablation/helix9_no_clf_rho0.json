@@ -1,0 +1,49 @@
+{
+ "robot": "helix9",
+ "variant": "no_clf_rho0",
+ "overrides": {
+  "reg_dl": 1e-09
+ },
+ "qp_failures": 0,
+ "sim_time": 49.995000000000005,
+ "loop": "demo (tools/sequence_demo_robots.py)",
+ "finite": true,
+ "points": [
+  {
+   "err_mm": 7.656459937444702,
+   "qd_mrad": 292.64650820190064,
+   "settle_s": NaN,
+   "rate_mm_s": 37.74606377778943,
+   "drift_mm_s": 6.257006135624184,
+   "converged_drift": false,
+   "converged": false
+  },
+  {
+   "err_mm": 2.245804874450311,
+   "qd_mrad": 82.81588075204581,
+   "settle_s": 9.775000000000002,
+   "rate_mm_s": 14.320814461642339,
+   "drift_mm_s": 0.6797487386435762,
+   "converged_drift": true,
+   "converged": false
+  },
+  {
+   "err_mm": 1.9444557670939684,
+   "qd_mrad": 182.15892008133886,
+   "settle_s": NaN,
+   "rate_mm_s": 15.686638508197179,
+   "drift_mm_s": 0.12737913904828332,
+   "converged_drift": true,
+   "converged": false
+  },
+  {
+   "err_mm": 3.316789439241894,
+   "qd_mrad": 246.61424306499453,
+   "settle_s": 9.910000000000004,
+   "rate_mm_s": 21.168147700330525,
+   "drift_mm_s": 0.8000889505243678,
+   "converged_drift": true,
+   "converged": false
+  }
+ ]
+}

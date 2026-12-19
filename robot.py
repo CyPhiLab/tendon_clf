@@ -50,6 +50,7 @@ class Robot:
         self.beta = 0.0  # default kinetic-energy weight; robot configs may override
         self.include_constraint_forces = False  # carry qfrc_constraint in h
         self.act_slack = 0.0        # ID-CLF-QP: weight of the slack on the actuated rows, 0 = off
+        self.use_clf = True         # ID-CLF-QP: False drops the CLF row (ablation only)
         # Generalized force from actuator terms that do not scale with u (the
         # passive muscle force); kept in h. Zero for the non-muscle robots.
         self.actuator_bias_torque = np.zeros(self.model.nv)
@@ -299,6 +300,12 @@ class Robot:
                 self.Kd = 2 * np.sqrt(self.Kp)
                 self.reg_qdd = 0.05
                 self.e = 0.2
+            if self.model_name in ('helix9', 'myohand', 'myohand5', 'spirob_horz'):
+                # No input penalty (w3 -> 0; 1e-9 keeps the QP strictly convex). On the paper's robots it matched or
+                # beat the tuned values (helix9 0.2, MyoHand and SpiRob 1.5): set-point sequence, the helix9 reach
+                # suite, SpiRob's 30 plans. The one loss: MyoHand index-tip reaches, median 1.1 -> 4.1 mm (2026-12-19).
+                self.reg_u_tuned = self.reg_u
+                self.reg_u = 1e-9
 
         # Compute Control Lyapunov Function matrices
         self._setup_clf_matrices()

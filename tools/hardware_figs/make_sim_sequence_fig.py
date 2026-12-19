@@ -21,10 +21,12 @@ import numpy as np
 
 from make_clf_fig import INK, INK2, OUT, ROOT, XYZ, hold_legend, label_holds  # also applies the shared rcParams
 
-ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix'), ('spirob_horz', 'SpiRob')]
+ROBOTS = [('myohand', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob')]
 MODELS = {'tendon': 'mujoco_models/tendon/tendon_horz_control.xml',     # as robot.MODEL_PATH_OVERRIDES
           'helix': 'mujoco_models/helix/helix_horz_control.xml',
-          'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml'}
+          'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml',
+          'helix9': 'mujoco_models/helix/helix_tendon_control.xml',
+          'myohand': 'mujoco_models/myohand/myohand_control.xml'}
 
 
 def hinge_dofs(robot):
@@ -83,11 +85,18 @@ def main():
 
     for ax, (robot, label) in zip(axes[1:4], ROBOTS):
         d = data[robot]
+        # Relative to the centre of the set-point loop, so loops of a few cm far from the origin (the MyoHand's
+        # fingertip is ~1.5 m up) stay readable; the targets' own spread sets the scale.
+        c0 = np.unique(d['xd'], axis=0).mean(axis=0)
+        x, xd = 100 * (d['x'] - c0), 100 * (d['xd'] - c0)
         for i, c in enumerate('xyz'):
-            ax.plot(d['t'], d['x'][:, i], color=XYZ[i], label=f'{c} actual')
-            ax.plot(d['t'], d['xd'][:, i], '--', color=XYZ[i], lw=0.9)
-        ax.set_ylabel(f'{label} (m)')
-        lo, hi = min(d['x'].min(), d['xd'].min()), max(d['x'].max(), d['xd'].max())
+            ax.plot(d['t'], x[:, i], color=XYZ[i], label=f'{c} actual')
+            ax.plot(d['t'], xd[:, i], '--', color=XYZ[i], lw=0.9)
+        ax.set_ylabel(f'{label} (cm)')
+        tlo, thi = xd.min(), xd.max()
+        span = thi - tlo
+        lo, hi = max(x.min(), tlo - 0.6 * span), min(x.max(), thi + 0.6 * span)   # clip the start-up transient
+        lo, hi = min(lo, tlo), max(hi, thi)
         pad = 0.08 * (hi - lo)
         ax.set_ylim(lo - pad, hi + 3.2 * pad)            # head room for the legend
     handles, labels = axes[1].get_legend_handles_labels()

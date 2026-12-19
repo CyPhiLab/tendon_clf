@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Ablation of Soft ID-CLF-QP on SpiRob trajectory tracking: distance from the plan (mm) with one ingredient changed; all other weights as in Table~\ref{tab:params}. No run diverged.}
+\label{tab:tracking_ablation}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{All 30 plans} & \multicolumn{3}{c}{Held-out 16 plans} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+\textbf{Controller} & Mean & Median & Worst & Mean & Median & Worst \\
+\midrule
+\textbf{Soft ID-CLF-QP (ours)} & \textbf{11.5} & \textbf{7.3} & 44.7 & \textbf{9.7} & \textbf{8.6} & \textbf{23.8} \\
+Hard unactuated dynamics (full ID) & 33.0 & 22.8 & 104.1 & 27.5 & 22.0 & 67.5 \\
+No CLF constraint & 152.0 & 149.3 & 249.1 & 163.1 & 174.2 & 247.0 \\
+No kinetic energy in the CLF ($\beta=0$) & 24.1 & 15.0 & 100.6 & 19.2 & 15.0 & 84.1 \\
+$\beta=200$ (instead of 50) & 19.4 & 14.8 & 58.2 & 18.4 & 15.4 & 33.7 \\
+With input penalty ($w_3=1.5$) & 12.2 & 7.8 & \textbf{44.6} & 10.8 & 9.5 & 27.2 \\
+\bottomrule
+\end{tabular}
+\end{table}

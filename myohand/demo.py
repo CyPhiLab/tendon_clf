@@ -126,7 +126,8 @@ class Hand:
             res = self.controllers[name](self.robots[name], z, z, twist, self._prev)
         failed = 'DAQP' in out.getvalue() or 'failed' in out.getvalue()
         self.fails += failed
-        self.info = {'solve_ms': 1e3 * (time.perf_counter() - t0), 'qp_ok': not failed}
+        self.info = {'solve_ms': 1e3 * (time.perf_counter() - t0), 'qp_ok': not failed,
+                     'V': getattr(res, 'lyapunov_value', None)}
         self._prev = res.previous_solution
         mujoco.mj_step(self.m, self.d)
 

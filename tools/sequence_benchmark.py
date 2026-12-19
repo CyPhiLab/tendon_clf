@@ -33,8 +33,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from sequence_targets import SEQUENCE_HOLD_SECONDS  # noqa: E402
 
-ALL_ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix'), ('spirob_horz', 'SpiRob'), ('myofinger', 'MyoFinger')]
-DEFAULT_ROBOTS = ['tendon', 'helix', 'spirob_horz']
+# The paper's three robots are myohand, helix9 (labelled Helix) and spirob_horz; tendon (the four-link Finger) and helix
+# (the joint-torque helix) were the earlier ones. helix9 and myohand runs come from tools/sequence_demo_robots.py.
+ALL_ROBOTS = [('myohand', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob'), ('tendon', 'Finger'),
+              ('helix', 'Helix (joint torque)'), ('myofinger', 'MyoFinger')]
+DEFAULT_ROBOTS = ['myohand', 'helix9', 'spirob_horz']
 ROBOTS = [r for r in ALL_ROBOTS if r[0] in DEFAULT_ROBOTS]   # set from --robots in main()
 PLATFORMS = {1: 'one', 2: 'two', 3: 'three', 4: 'four'}
 CONTROLLERS = [('clf_qp', 'CLF-QP'), ('id_clf_qp', 'Soft ID-CLF-QP (ours)'), ('impedance', 'IC'),
@@ -42,13 +45,17 @@ CONTROLLERS = [('clf_qp', 'CLF-QP'), ('id_clf_qp', 'Soft ID-CLF-QP (ours)'), ('i
 MODELS = {'tendon': 'mujoco_models/tendon/tendon_horz_control.xml',     # as robot.MODEL_PATH_OVERRIDES
           'helix': 'mujoco_models/helix/helix_horz_control.xml',
           'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml',
-          'myofinger': 'mujoco_models/myofinger/myofinger_control.xml'}
+          'myofinger': 'mujoco_models/myofinger/myofinger_control.xml',
+          'helix9': 'mujoco_models/helix/helix_tendon_control.xml',
+          'myohand': 'mujoco_models/myohand/myohand_control.xml'}
 SS_WINDOW = 2.0      # s at the end of each hold
 SETTLE_FRAC = 0.05   # settling band, fraction of the step
 DIGITS = {'err': 2, 'settle': 2, 'qd': 1, 'solve': 2}   # printed decimals per column
 FAIL_FRAC = 0.5      # failed convergence: steady-state error above this fraction of the step (mean over holds)
 CONV_ERR = 0.02      # per-point convergence: mean SS error <= 2 cm ...
-CONV_RATE = 1e-3     # ... and mean |d|e|/dt| over the SS window < 1 mm/s
+CONV_RATE = 1e-3     # ... and drift < 1 mm/s: |slope| of a line fit to |e| over the SS window. (Until 2026-12-19 this
+                     # was the mean |d|e|/dt|, which also counts a steady sub-mm wobble; that is now reported as
+                     # the SS wobble, the peak-to-peak |e| over the window.)
 
 
 def hinge_dofs(robot):
@@ -98,8 +105,11 @@ def hold_metrics(run):
         if len(outside) and outside[-1] + 1 >= len(th):
             settle = np.nan                              # never settled within the hold
         step = np.linalg.norm(xd[a] - x[a])
-        rate = np.mean(np.abs(np.gradient(err[ss], th[ss])))   # task-space error rate [m/s]
-        out.append((1e3 * err[ss].mean(), settle, np.sqrt(np.mean(qd[a:b][ss] ** 2)), err[ss].mean() / step, rate))
+        rate = np.mean(np.abs(np.gradient(err[ss], th[ss])))   # task-space error rate [m/s] (counts wobble)
+        drift = abs(np.polyfit(th[ss], err[ss], 1)[0])         # |slope| of the error over the window [m/s]
+        wobble = err[ss].max() - err[ss].min()                 # peak-to-peak error over the window [m]
+        out.append((1e3 * err[ss].mean(), settle, np.sqrt(np.mean(qd[a:b][ss] ** 2)), err[ss].mean() / step, rate,
+                    drift, wobble))
     return np.array(out)
 
 
@@ -171,26 +181,27 @@ def main():
     per_point_table(args.out.with_name('table_sequence_per_point.tex'))
 
 
-def per_point_table(out, n_points=4):
-    """SS error and SS RMS qdot for each set point, from its first visit (holds 1..n_points).
+def per_point_table(out, n_points=5):
+    """SS error and SS wobble for each hold (P1..P4 and the return to P1, P1').
 
     A set point counts as converged when, over its steady-state window, the mean error is at most
-    CONV_ERR and the mean |d|e|/dt| is below CONV_RATE; other cells read Failed (a whole row when no point converges).
+    CONV_ERR and the error's drift (|slope| of a line fit) is below CONV_RATE; other cells read Failed (a whole row
+    when no point converges).
     """
-    pts = [f'P{k + 1}' for k in range(n_points)]
+    pts = [f'P{k + 1}' for k in range(min(n_points, 4))] + (["P1$'$"] if n_points > 4 else [])
     cols = 'll' + 'c' * (2 * n_points)
     lines = [r'\begin{table}[t]', r'\centering',
              r'\caption{Sequential set-point tracking performance across ' + PLATFORMS[len(ROBOTS)] + r' robot platforms, per set point '
              r'(first ' + f'{SEQUENCE_HOLD_SECONDS:g}' + r'\,s hold at each point). Steady-state (SS) values are '
              r'averaged over the last ' + f'{SS_WINDOW:g}' + r'\,s of the hold. A set point is converged when its '
-             r'SS error is at most ' + f'{1e3 * CONV_ERR:g}' + r'\,mm and its SS task-space error rate '
-             r'$|\mathrm{d}\|e\|/\mathrm{d}t|$ is below ' + f'{1e3 * CONV_RATE:g}' + r'\,mm/s; '
-             r'otherwise it is marked Failed. Bold values indicate the best performance among converged '
-             r'controllers for each platform and set point.}',
+             r'SS error is at most ' + f'{1e3 * CONV_ERR:g}' + r'\,mm and the error drifts by less than '
+             + f'{1e3 * CONV_RATE:g}' + r'\,mm/s over the window (slope of a line fit to $\|e\|$); '
+             r'otherwise it is marked Failed. SS wobble is the peak-to-peak $\|e\|$ over the window. Bold values '
+             r'indicate the best performance among converged controllers for each platform and set point.}',
              r'\label{tab:combined_benchmark}', r'\setlength{\tabcolsep}{4pt}', r'\renewcommand{\arraystretch}{1.15}',
              r'\resizebox{\linewidth}{!}{%', rf'\begin{{tabular}}{{{cols}}}', r'\toprule',
              rf'& & \multicolumn{{{n_points}}}{{c}}{{\textbf{{SS Error (mm)}}}} & '
-             rf'\multicolumn{{{n_points}}}{{c}}{{\textbf{{SS RMS $\boldsymbol{{\dot{{q}}}}$ (mrad/s)}}}} \\',
+             rf'\multicolumn{{{n_points}}}{{c}}{{\textbf{{SS wobble (mm)}}}} \\',
              rf'\cmidrule(lr){{3-{2 + n_points}}} \cmidrule(lr){{{3 + n_points}-{2 + 2 * n_points}}}',
              r'\textbf{Robot} & \textbf{Controller} & ' + ' & '.join(pts + pts) + r' \\', r'\midrule']
     for r_i, (robot, rlabel) in enumerate(ROBOTS):
@@ -200,8 +211,8 @@ def per_point_table(out, n_points=4):
             if run is None:
                 continue
             m = hold_metrics(run)[:n_points]
-            rows[control] = dict(err=m[:, 0], qd=1e3 * m[:, 2], rate=1e3 * m[:, 4],
-                                 conv=(m[:, 0] <= 1e3 * CONV_ERR) & (m[:, 4] < CONV_RATE))
+            rows[control] = dict(err=m[:, 0], qd=1e3 * m[:, 6], rate=1e3 * m[:, 5],
+                                 conv=(m[:, 0] <= 1e3 * CONV_ERR) & (m[:, 5] < CONV_RATE))
         best = {}
         for k in ('err', 'qd'):
             vals = np.array([np.where(r['conv'], np.round(r[k], 2), np.inf) for r in rows.values()])
@@ -229,7 +240,7 @@ def per_point_table(out, n_points=4):
                     cells.append(s)
             lines.append(f'{first} & {clabel} & ' + ' & '.join(cells) + r' \\')
             print(f'{rlabel:6s} {clabel:24s} ' + '  '.join(
-                f'P{j + 1} {r["err"][j]:7.2f}mm {r["rate"][j]:7.3f}mm/s {"ok" if r["conv"][j] else "FAIL"}'
+                f'P{j + 1} {r["err"][j]:7.2f}mm drift {r["rate"][j]:6.3f}mm/s {"ok" if r["conv"][j] else "FAIL"}'
                 for j in range(len(r['err']))))
     lines += [r'\bottomrule', r'\end{tabular}}', r'\end{table}']
     out.write_text('\n'.join(lines) + '\n')

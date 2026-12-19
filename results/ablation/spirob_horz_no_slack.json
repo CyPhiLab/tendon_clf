@@ -1,0 +1,49 @@
+{
+ "robot": "spirob_horz",
+ "variant": "no_slack",
+ "overrides": {
+  "act_slack": 0.0
+ },
+ "sim_time": 50.00099999997417,
+ "finite": true,
+ "qp_failures": 0,
+ "reg_task_acc": 0.5,
+ "points": [
+  {
+   "err_mm": 0.323961002160429,
+   "qd_mrad": 2.9414729200576497,
+   "settle_s": 0.3850000000000003,
+   "rate_mm_s": 0.924573578321298,
+   "drift_mm_s": 0.007853184828314985,
+   "converged_drift": true,
+   "converged": true
+  },
+  {
+   "err_mm": 0.36005082709762787,
+   "qd_mrad": 2.624346636418126,
+   "settle_s": 0.6799999999996231,
+   "rate_mm_s": 0.8261550172911679,
+   "drift_mm_s": 0.0157413593782272,
+   "converged_drift": true,
+   "converged": true
+  },
+  {
+   "err_mm": 0.2489441059447662,
+   "qd_mrad": 1.9324192151887252,
+   "settle_s": 1.0900000000013321,
+   "rate_mm_s": 0.5829673326508218,
+   "drift_mm_s": 0.06968531705001446,
+   "converged_drift": true,
+   "converged": true
+  },
+  {
+   "err_mm": 0.4270094779397238,
+   "qd_mrad": 3.11302495559413,
+   "settle_s": 0.9100000000011121,
+   "rate_mm_s": 1.052309932564899,
+   "drift_mm_s": 0.014466933810350148,
+   "converged_drift": true,
+   "converged": false
+  }
+ ]
+}

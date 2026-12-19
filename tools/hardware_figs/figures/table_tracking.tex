@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{SpiRob tracking of planned trajectories: distance between the tip and the plan (mm), mean, median and worst over plans of each plan\textquotesingle s mean. 30 plans (15 desired paths, each planned by CEM trajectory optimization and by MJPC); the 16 held-out plans were never used to choose gains. Baseline gains are the best of a 12-point grid on the other 14 plans. $^{*}$MJPC as a tracker: not real time (about 0.15$\times$), perfect model, 0.5\,s preview.}
+\label{tab:tracking}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{All 30 plans} & \multicolumn{3}{c}{Held-out 16 plans} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+\textbf{Controller} & Mean & Median & Worst & Mean & Median & Worst \\
+\midrule
+CLF-QP & 41.8 & 23.0 & 125.4 & 38.0 & 18.7 & 125.3 \\
+\textbf{Soft ID-CLF-QP (ours)} & \textbf{11.5} & \textbf{7.3} & \textbf{44.7} & \textbf{9.7} & \textbf{8.6} & \textbf{23.8} \\
+IC & 59.6 & 48.0 & 165.7 & 79.6 & 77.2 & 165.7 \\
+UIC & 63.9 & 51.1 & 155.9 & 82.2 & 71.3 & 155.9 \\
+IC-QP & 24.7 & 20.8 & 102.5 & 27.2 & 21.0 & 102.5 \\
+MPC$^{*}$ & 3.8 & 3.6 & 7.4 & 3.9 & 3.6 & 6.7 \\
+\bottomrule
+\end{tabular}
+\end{table}

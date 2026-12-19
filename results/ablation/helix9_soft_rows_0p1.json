@@ -1,0 +1,54 @@
+{
+ "robot": "helix9",
+ "variant": "soft_rows_0p1",
+ "overrides": {
+  "reg_unact": 0.1,
+  "unact_penalty_form": "rows"
+ },
+ "qp_failures": 0,
+ "sim_time": 49.995000000000005,
+ "loop": "demo (tools/sequence_demo_robots.py)",
+ "finite": true,
+ "points": [
+  {
+   "err_mm": 0.006579684495915999,
+   "qd_mrad": 1.0132418424274954,
+   "settle_s": 0.8200000000000001,
+   "rate_mm_s": 0.044266654543043425,
+   "drift_mm_s": 0.010570718062979923,
+   "converged": true,
+   "wobble_mm": 0.03218141553782149,
+   "converged_rate": true
+  },
+  {
+   "err_mm": 0.030696358478084104,
+   "qd_mrad": 1.4352283276802302,
+   "settle_s": 3.9250000000000007,
+   "rate_mm_s": 0.22178085737334788,
+   "drift_mm_s": 0.0359981045979217,
+   "converged": true,
+   "wobble_mm": 0.07301349261460363,
+   "converged_rate": true
+  },
+  {
+   "err_mm": 8.822703898889418e-06,
+   "qd_mrad": 0.2530068874430756,
+   "settle_s": 0.9849999999999994,
+   "rate_mm_s": 5.208051469923148e-05,
+   "drift_mm_s": 1.913548694124445e-05,
+   "converged": true,
+   "wobble_mm": 5.3613808396077987e-05,
+   "converged_rate": true
+  },
+  {
+   "err_mm": 1.4747474092118989e-07,
+   "qd_mrad": 0.23648326606333114,
+   "settle_s": 0.8000000000000007,
+   "rate_mm_s": 3.3665640616922084e-08,
+   "drift_mm_s": 5.600033142621201e-10,
+   "converged": true,
+   "wobble_mm": 6.983173012042354e-09,
+   "converged_rate": true
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+\begin{table}[t]
+\centering
+\caption{Controller parameters (from \texttt{robot.py}). $K_d = 2\sqrt{K_p}$ unless stated. Ours: $w_1$ task acceleration, $w_2$ joint acceleration, $w_3$ input, $\rho$ CLF slack, $\varepsilon$ CLF rate, $\beta$ kinetic energy, $\lambda_s$ actuated-row slack (-- = off).}
+\label{tab:params}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Parameter} & \textbf{MyoHand} & \textbf{Helix} & \textbf{SpiRob} \\
+\midrule
+$K_p$ (IC) & 400 & 20 & 2000 \\
+$K_d$ (IC) & 120 & 12.5 & 89.4 \\
+$K_p$ (UIC) & 400 & 5 & 2000 \\
+$K_d$ (UIC) & 120 & 2.24 & 89.4 \\
+$K_p$ (IC-QP) & 100 & 600 & 1000 \\
+$K_p$ (CLF-QP) & 100 & 300 & 2000 \\
+$K_p$ (Ours) & 100 & 90 & 2000 \\
+$w_1$ (IC-QP) & 500 & 50 & 0.5 \\
+$w_2$ (IC-QP) & 0.02 & 0.02 & 0.2 \\
+$w_3$ (IC-QP) & 2 & 1.5 & 0.5 \\
+$\varepsilon$ (s) (CLF-QP) & 0.5 & 0.4 & 0.03 \\
+\midrule
+$w_1$ & 500 & 5.5 & 0.5 \\
+$w_2$ & 0.05 & 2 & 2 \\
+$w_3$ & $10^{-9}$ & $10^{-9}$ & $10^{-9}$ \\
+$\rho$ & 1000 & 1000 & 1000 \\
+$\varepsilon$ (s) & 0.2 & 0.2 & 0.03 \\
+$\beta$ & 0 & 100 & 50 \\
+$\lambda_s$ & -- & 300 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Ablation of Soft ID-CLF-QP on the set-point sequence: set points converged out of 4 (final error at most 20\,mm and drift below 1\,mm/s over the last 2\,s of each hold). Each row changes one ingredient; all other weights are those of Table~\ref{tab:params}; $w_3>0$ restores the earlier tuned input penalty (MyoHand 1.5, Helix 0.2, SpiRob 1.5). $^{\ddagger}$QP failures during the run. --: the variant does not change the controller on this robot.}
+\label{tab:ablation}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Variant} & \textbf{MyoHand} & \textbf{Helix} & \textbf{SpiRob} \\
+\midrule
+Soft ID-CLF-QP (ours) & 4 & 4 & 4 \\
+\midrule
+Full inverse dynamics (all rows hard) & -- & 1 & 0 \\
+Soft unactuated rows, $\lambda_\mathrm{u}=0.1$ & -- & 4 & 4 \\
+Soft unactuated rows, $\lambda_\mathrm{u}=10^3$ & -- & 1 & 4 \\
+No task-acceleration cost ($w_1=0$) & 3 & 1 & 4 \\
+No joint-acceleration penalty ($w_2\to 0$) & 0 & 0$^{\ddagger}$ & 1$^{\ddagger}$ \\
+With input penalty ($w_3>0$) & 4 & 4 & 4 \\
+No kinetic energy in the CLF ($\beta=0$) & -- & 3 & 3 \\
+No actuated-row slack ($\lambda_\mathrm{s}=0$) & -- & 0 & -- \\
+No CLF constraint & 4 & 4 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
