@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 CONTROLLERS = [('id_clf_qp', 'Ours'), ('impedance', 'IC'), ('uosc', 'UIC'), ('impedance_QP', 'IC-QP'),
                ('clf_qp', 'CLF-QP')]
-ROBOTS = ['tendon', 'helix', 'spirob_horz']
+ROBOTS = ['tendon', 'helix', 'spirob_horz', 'myofinger']   # append only: the index seeds each robot's paths
 KNOT = 2.5          # s between input knots
 WARMUP = 1.0        # s at the start left out of the error statistics
 REF_DIR = ROOT / 'results' / 'refpaths'
