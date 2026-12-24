@@ -1,0 +1,136 @@
+/home/zach/projects/tendon_clf-traj/results/planning/myohand5/plans/tuning/direct/paper.npz (myohand5): 18.5 s
+(plan itself)                vs plan mean    0.0  p95    0.0  max    0.0 | vs desired mean    0.0 | accel  0.34 | holds<2mm 0/0 
+[ 117s] track:CLF-QP                 vs plan mean    2.8  p95   11.2  max   42.4 | vs desired mean    2.8 | accel  0.75 | holds<2mm 0/0 
+[ 117s] track:IC-QP                  vs plan mean    1.8  p95    6.1  max   26.9 | vs desired mean    1.8 | accel  0.68 | holds<2mm 0/0 
+[ 117s] track:IC                     vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+[ 118s] track:IC Kp0.25 Kd1          vs plan mean   61.4  p95  104.1  max  108.6 | vs desired mean   61.4 | accel  0.64 | holds<2mm 0/0 
+[ 119s] track:IC Kp0.25 Kd0.5        vs plan mean   59.8  p95  104.6  max  112.6 | vs desired mean   59.8 | accel  1.04 | holds<2mm 0/0 
+[ 120s] track:ID-CLF-QP              vs plan mean    1.8  p95    5.2  max    9.9 | vs desired mean    1.8 | accel  0.34 | holds<2mm 0/0 
+[ 122s] track:UIC                    vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+[ 234s] track:IC Kp0.5 Kd0.5         vs plan mean   58.5  p95   95.9  max  108.1 | vs desired mean   58.5 | accel  0.89 | holds<2mm 0/0 
+[ 236s] track:IC Kp1 Kd1             vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+[ 237s] track:IC Kp0.25 Kd2          vs plan mean   69.6  p95  110.3  max  115.0 | vs desired mean   69.6 | accel  0.57 | holds<2mm 0/0 
+[ 237s] track:IC Kp1 Kd2             vs plan mean   57.0  p95   85.5  max  100.5 | vs desired mean   57.0 | accel  0.75 | holds<2mm 0/0 
+[ 238s] track:IC Kp0.5 Kd1           vs plan mean   60.8  p95   95.2  max  105.1 | vs desired mean   60.8 | accel  0.71 | holds<2mm 0/0 
+[ 239s] track:IC Kp1 Kd0.5           vs plan mean   57.1  p95   88.7  max   98.1 | vs desired mean   57.1 | accel  1.37 | holds<2mm 0/0 
+[ 241s] track:IC Kp0.5 Kd2           vs plan mean   59.8  p95   94.3  max  102.0 | vs desired mean   59.8 | accel  0.69 | holds<2mm 0/0 
+[ 352s] track:IC Kp2 Kd0.5           vs plan mean   53.4  p95   82.2  max   95.9 | vs desired mean   53.4 | accel  1.78 | holds<2mm 0/0 
+[ 355s] track:IC Kp4 Kd1             vs plan mean   52.9  p95   79.7  max   99.5 | vs desired mean   52.9 | accel  3.50 | holds<2mm 0/0 
+[ 355s] track:IC Kp2 Kd2             vs plan mean   54.8  p95   88.7  max  102.9 | vs desired mean   54.9 | accel  1.76 | holds<2mm 0/0 
+[ 357s] track:IC Kp2 Kd1             vs plan mean   54.6  p95   86.6  max  103.8 | vs desired mean   54.6 | accel  2.78 | holds<2mm 0/0 
+[ 358s] track:IC Kp4 Kd0.5           vs plan mean   52.0  p95   85.0  max   99.2 | vs desired mean   52.0 | accel  2.45 | holds<2mm 0/0 
+[ 359s] track:IC Kp4 Kd2             vs plan mean   51.7  p95   79.0  max   95.6 | vs desired mean   51.7 | accel  3.05 | holds<2mm 0/0 
+[ 363s] track:UIC Kp0.25 Kd0.5       vs plan mean   59.8  p95  104.6  max  112.6 | vs desired mean   59.8 | accel  1.04 | holds<2mm 0/0 
+[ 473s] track:UIC Kp0.25 Kd1         vs plan mean   61.4  p95  104.1  max  108.6 | vs desired mean   61.4 | accel  0.64 | holds<2mm 0/0 
+[ 476s] track:UIC Kp0.25 Kd2         vs plan mean   69.6  p95  110.3  max  115.0 | vs desired mean   69.6 | accel  0.57 | holds<2mm 0/0 
+[ 477s] track:UIC Kp0.5 Kd2          vs plan mean   59.8  p95   94.3  max  102.0 | vs desired mean   59.8 | accel  0.69 | holds<2mm 0/0 
+[ 479s] track:UIC Kp0.5 Kd0.5        vs plan mean   58.5  p95   95.9  max  108.1 | vs desired mean   58.5 | accel  0.89 | holds<2mm 0/0 
+[ 479s] track:UIC Kp0.5 Kd1          vs plan mean   60.8  p95   95.2  max  105.1 | vs desired mean   60.8 | accel  0.71 | holds<2mm 0/0 
+[ 481s] track:UIC Kp1 Kd0.5          vs plan mean   57.1  p95   88.7  max   98.1 | vs desired mean   57.1 | accel  1.37 | holds<2mm 0/0 
+[ 483s] track:UIC Kp1 Kd1            vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+[ 595s] track:UIC Kp1 Kd2            vs plan mean   57.0  p95   85.5  max  100.5 | vs desired mean   57.0 | accel  0.75 | holds<2mm 0/0 
+[ 597s] track:UIC Kp2 Kd0.5          vs plan mean   53.4  p95   82.2  max   95.9 | vs desired mean   53.4 | accel  1.78 | holds<2mm 0/0 
+[ 598s] track:UIC Kp2 Kd1            vs plan mean   54.6  p95   86.6  max  103.8 | vs desired mean   54.6 | accel  2.78 | holds<2mm 0/0 
+[ 600s] track:UIC Kp2 Kd2            vs plan mean   54.8  p95   88.7  max  102.9 | vs desired mean   54.9 | accel  1.76 | holds<2mm 0/0 
+[ 601s] track:UIC Kp4 Kd1            vs plan mean   52.9  p95   79.7  max   99.5 | vs desired mean   52.9 | accel  3.50 | holds<2mm 0/0 
+[ 601s] track:UIC Kp4 Kd0.5          vs plan mean   52.0  p95   85.0  max   99.2 | vs desired mean   52.0 | accel  2.45 | holds<2mm 0/0 
+[ 604s] track:UIC Kp4 Kd2            vs plan mean   51.7  p95   79.0  max   95.6 | vs desired mean   51.7 | accel  3.05 | holds<2mm 0/0 
+[ 714s] track:IC-QP Kp0.25 Kd0.5     vs plan mean    2.2  p95    7.0  max   11.3 | vs desired mean    2.2 | accel  0.33 | holds<2mm 0/0 
+[ 715s] track:IC-QP Kp0.25 Kd2       vs plan mean    1.9  p95    6.0  max   15.3 | vs desired mean    1.9 | accel  0.44 | holds<2mm 0/0 
+[ 716s] track:IC-QP Kp0.25 Kd1       vs plan mean    1.8  p95    5.2  max   10.6 | vs desired mean    1.8 | accel  0.33 | holds<2mm 0/0 
+[ 718s] track:IC-QP Kp0.5 Kd0.5      vs plan mean    1.8  p95    4.8  max   11.0 | vs desired mean    1.8 | accel  0.36 | holds<2mm 0/0 
+[ 718s] track:IC-QP Kp0.5 Kd2        vs plan mean    2.1  p95    6.0  max   32.8 | vs desired mean    2.1 | accel  0.69 | holds<2mm 0/0 
+[ 720s] track:IC-QP Kp0.5 Kd1        vs plan mean    1.8  p95    5.9  max   19.7 | vs desired mean    1.8 | accel  0.53 | holds<2mm 0/0 
+[ 723s] track:IC-QP Kp1 Kd0.5        vs plan mean    2.2  p95    7.6  max   32.5 | vs desired mean    2.2 | accel  0.76 | holds<2mm 0/0 
+[ 832s] track:IC-QP Kp1 Kd2          vs plan mean    2.4  p95    6.5  max   39.6 | vs desired mean    2.4 | accel  0.68 | holds<2mm 0/0 
+[ 833s] track:IC-QP Kp2 Kd0.5        vs plan mean    2.3  p95    7.4  max   34.8 | vs desired mean    2.3 | accel  0.82 | holds<2mm 0/0 
+[ 834s] track:IC-QP Kp1 Kd1          vs plan mean    1.8  p95    6.1  max   26.9 | vs desired mean    1.8 | accel  0.68 | holds<2mm 0/0 
+[ 837s] track:IC-QP Kp4 Kd0.5        vs plan mean    1.9  p95    6.3  max   32.3 | vs desired mean    1.9 | accel  0.94 | holds<2mm 0/0 
+[ 838s] track:IC-QP Kp2 Kd1          vs plan mean    1.8  p95    5.4  max   32.3 | vs desired mean    1.8 | accel  0.78 | holds<2mm 0/0 
+[ 839s] track:IC-QP Kp2 Kd2          vs plan mean    1.8  p95    5.2  max   32.9 | vs desired mean    1.8 | accel  0.72 | holds<2mm 0/0 
+[ 842s] track:IC-QP Kp4 Kd1          vs plan mean    1.9  p95    6.9  max   33.0 | vs desired mean    1.9 | accel  0.83 | holds<2mm 0/0 
+[ 949s] track:IC-QP Kp4 Kd2          vs plan mean    1.9  p95    9.0  max   33.9 | vs desired mean    1.9 | accel  0.83 | holds<2mm 0/0 
+[ 952s] track:CLF-QP Kp0.25 Kd2      vs plan mean    3.2  p95   13.5  max   43.9 | vs desired mean    3.2 | accel  0.64 | holds<2mm 0/0 
+[ 953s] track:CLF-QP Kp0.25 Kd1      vs plan mean    3.7  p95   24.3  max   42.6 | vs desired mean    3.7 | accel  0.66 | holds<2mm 0/0 
+[ 953s] track:CLF-QP Kp0.25 Kd0.5    vs plan mean    4.0  p95   23.0  max   43.8 | vs desired mean    4.0 | accel  0.67 | holds<2mm 0/0 
+[ 956s] track:CLF-QP Kp0.5 Kd1       vs plan mean    3.2  p95   16.0  max   42.8 | vs desired mean    3.2 | accel  0.68 | holds<2mm 0/0 
+[ 958s] track:CLF-QP Kp0.5 Kd0.5     vs plan mean    3.5  p95   22.6  max   42.4 | vs desired mean    3.5 | accel  0.75 | holds<2mm 0/0 
+[ 962s] track:CLF-QP Kp0.5 Kd2       vs plan mean    2.9  p95   11.4  max   43.6 | vs desired mean    2.9 | accel  0.68 | holds<2mm 0/0 
+[1068s] track:CLF-QP Kp1 Kd0.5       vs plan mean    3.0  p95   11.7  max   42.2 | vs desired mean    3.0 | accel  0.83 | holds<2mm 0/0 
+[1071s] track:CLF-QP Kp1 Kd2         vs plan mean    2.7  p95   10.9  max   42.9 | vs desired mean    2.7 | accel  0.70 | holds<2mm 0/0 
+[1072s] track:CLF-QP Kp1 Kd1         vs plan mean    2.8  p95   11.2  max   42.4 | vs desired mean    2.8 | accel  0.75 | holds<2mm 0/0 
+[1073s] track:CLF-QP Kp2 Kd0.5       vs plan mean    2.7  p95   11.8  max   41.9 | vs desired mean    2.7 | accel  0.91 | holds<2mm 0/0 
+[1075s] track:CLF-QP Kp2 Kd1         vs plan mean    2.6  p95   11.0  max   42.1 | vs desired mean    2.6 | accel  0.78 | holds<2mm 0/0 
+[1077s] track:CLF-QP Kp2 Kd2         vs plan mean    2.6  p95   10.5  max   42.5 | vs desired mean    2.6 | accel  0.73 | holds<2mm 0/0 
+[1078s] track:CLF-QP Kp4 Kd0.5       vs plan mean    2.0  p95    8.3  max   35.8 | vs desired mean    2.0 | accel  0.88 | holds<2mm 0/0 
+[1178s] track:CLF-QP Kp4 Kd1         vs plan mean    2.4  p95   10.1  max   40.7 | vs desired mean    2.5 | accel  0.80 | holds<2mm 0/0 
+[1181s] track:CLF-QP Kp4 Kd2         vs plan mean    2.5  p95   10.4  max   41.9 | vs desired mean    2.5 | accel  0.75 | holds<2mm 0/0 
+
+summary (mm; accel = tip acceleration RMS, m/s^2)
+(plan itself)                vs plan mean    0.0  p95    0.0  max    0.0 | vs desired mean    0.0 | accel  0.34 | holds<2mm 0/0 
+track:ID-CLF-QP              vs plan mean    1.8  p95    5.2  max    9.9 | vs desired mean    1.8 | accel  0.34 | holds<2mm 0/0 
+track:IC                     vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+track:UIC                    vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+track:IC-QP                  vs plan mean    1.8  p95    6.1  max   26.9 | vs desired mean    1.8 | accel  0.68 | holds<2mm 0/0 
+track:CLF-QP                 vs plan mean    2.8  p95   11.2  max   42.4 | vs desired mean    2.8 | accel  0.75 | holds<2mm 0/0 
+track:IC Kp0.25 Kd0.5        vs plan mean   59.8  p95  104.6  max  112.6 | vs desired mean   59.8 | accel  1.04 | holds<2mm 0/0 
+track:IC Kp0.25 Kd1          vs plan mean   61.4  p95  104.1  max  108.6 | vs desired mean   61.4 | accel  0.64 | holds<2mm 0/0 
+track:IC Kp0.25 Kd2          vs plan mean   69.6  p95  110.3  max  115.0 | vs desired mean   69.6 | accel  0.57 | holds<2mm 0/0 
+track:IC Kp0.5 Kd0.5         vs plan mean   58.5  p95   95.9  max  108.1 | vs desired mean   58.5 | accel  0.89 | holds<2mm 0/0 
+track:IC Kp0.5 Kd1           vs plan mean   60.8  p95   95.2  max  105.1 | vs desired mean   60.8 | accel  0.71 | holds<2mm 0/0 
+track:IC Kp0.5 Kd2           vs plan mean   59.8  p95   94.3  max  102.0 | vs desired mean   59.8 | accel  0.69 | holds<2mm 0/0 
+track:IC Kp1 Kd0.5           vs plan mean   57.1  p95   88.7  max   98.1 | vs desired mean   57.1 | accel  1.37 | holds<2mm 0/0 
+track:IC Kp1 Kd1             vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+track:IC Kp1 Kd2             vs plan mean   57.0  p95   85.5  max  100.5 | vs desired mean   57.0 | accel  0.75 | holds<2mm 0/0 
+track:IC Kp2 Kd0.5           vs plan mean   53.4  p95   82.2  max   95.9 | vs desired mean   53.4 | accel  1.78 | holds<2mm 0/0 
+track:IC Kp2 Kd1             vs plan mean   54.6  p95   86.6  max  103.8 | vs desired mean   54.6 | accel  2.78 | holds<2mm 0/0 
+track:IC Kp2 Kd2             vs plan mean   54.8  p95   88.7  max  102.9 | vs desired mean   54.9 | accel  1.76 | holds<2mm 0/0 
+track:IC Kp4 Kd0.5           vs plan mean   52.0  p95   85.0  max   99.2 | vs desired mean   52.0 | accel  2.45 | holds<2mm 0/0 
+track:IC Kp4 Kd1             vs plan mean   52.9  p95   79.7  max   99.5 | vs desired mean   52.9 | accel  3.50 | holds<2mm 0/0 
+track:IC Kp4 Kd2             vs plan mean   51.7  p95   79.0  max   95.6 | vs desired mean   51.7 | accel  3.05 | holds<2mm 0/0 
+track:UIC Kp0.25 Kd0.5       vs plan mean   59.8  p95  104.6  max  112.6 | vs desired mean   59.8 | accel  1.04 | holds<2mm 0/0 
+track:UIC Kp0.25 Kd1         vs plan mean   61.4  p95  104.1  max  108.6 | vs desired mean   61.4 | accel  0.64 | holds<2mm 0/0 
+track:UIC Kp0.25 Kd2         vs plan mean   69.6  p95  110.3  max  115.0 | vs desired mean   69.6 | accel  0.57 | holds<2mm 0/0 
+track:UIC Kp0.5 Kd0.5        vs plan mean   58.5  p95   95.9  max  108.1 | vs desired mean   58.5 | accel  0.89 | holds<2mm 0/0 
+track:UIC Kp0.5 Kd1          vs plan mean   60.8  p95   95.2  max  105.1 | vs desired mean   60.8 | accel  0.71 | holds<2mm 0/0 
+track:UIC Kp0.5 Kd2          vs plan mean   59.8  p95   94.3  max  102.0 | vs desired mean   59.8 | accel  0.69 | holds<2mm 0/0 
+track:UIC Kp1 Kd0.5          vs plan mean   57.1  p95   88.7  max   98.1 | vs desired mean   57.1 | accel  1.37 | holds<2mm 0/0 
+track:UIC Kp1 Kd1            vs plan mean   58.0  p95   91.3  max   98.4 | vs desired mean   58.0 | accel  1.77 | holds<2mm 0/0 
+track:UIC Kp1 Kd2            vs plan mean   57.0  p95   85.5  max  100.5 | vs desired mean   57.0 | accel  0.75 | holds<2mm 0/0 
+track:UIC Kp2 Kd0.5          vs plan mean   53.4  p95   82.2  max   95.9 | vs desired mean   53.4 | accel  1.78 | holds<2mm 0/0 
+track:UIC Kp2 Kd1            vs plan mean   54.6  p95   86.6  max  103.8 | vs desired mean   54.6 | accel  2.78 | holds<2mm 0/0 
+track:UIC Kp2 Kd2            vs plan mean   54.8  p95   88.7  max  102.9 | vs desired mean   54.9 | accel  1.76 | holds<2mm 0/0 
+track:UIC Kp4 Kd0.5          vs plan mean   52.0  p95   85.0  max   99.2 | vs desired mean   52.0 | accel  2.45 | holds<2mm 0/0 
+track:UIC Kp4 Kd1            vs plan mean   52.9  p95   79.7  max   99.5 | vs desired mean   52.9 | accel  3.50 | holds<2mm 0/0 
+track:UIC Kp4 Kd2            vs plan mean   51.7  p95   79.0  max   95.6 | vs desired mean   51.7 | accel  3.05 | holds<2mm 0/0 
+track:IC-QP Kp0.25 Kd0.5     vs plan mean    2.2  p95    7.0  max   11.3 | vs desired mean    2.2 | accel  0.33 | holds<2mm 0/0 
+track:IC-QP Kp0.25 Kd1       vs plan mean    1.8  p95    5.2  max   10.6 | vs desired mean    1.8 | accel  0.33 | holds<2mm 0/0 
+track:IC-QP Kp0.25 Kd2       vs plan mean    1.9  p95    6.0  max   15.3 | vs desired mean    1.9 | accel  0.44 | holds<2mm 0/0 
+track:IC-QP Kp0.5 Kd0.5      vs plan mean    1.8  p95    4.8  max   11.0 | vs desired mean    1.8 | accel  0.36 | holds<2mm 0/0 
+track:IC-QP Kp0.5 Kd1        vs plan mean    1.8  p95    5.9  max   19.7 | vs desired mean    1.8 | accel  0.53 | holds<2mm 0/0 
+track:IC-QP Kp0.5 Kd2        vs plan mean    2.1  p95    6.0  max   32.8 | vs desired mean    2.1 | accel  0.69 | holds<2mm 0/0 
+track:IC-QP Kp1 Kd0.5        vs plan mean    2.2  p95    7.6  max   32.5 | vs desired mean    2.2 | accel  0.76 | holds<2mm 0/0 
+track:IC-QP Kp1 Kd1          vs plan mean    1.8  p95    6.1  max   26.9 | vs desired mean    1.8 | accel  0.68 | holds<2mm 0/0 
+track:IC-QP Kp1 Kd2          vs plan mean    2.4  p95    6.5  max   39.6 | vs desired mean    2.4 | accel  0.68 | holds<2mm 0/0 
+track:IC-QP Kp2 Kd0.5        vs plan mean    2.3  p95    7.4  max   34.8 | vs desired mean    2.3 | accel  0.82 | holds<2mm 0/0 
+track:IC-QP Kp2 Kd1          vs plan mean    1.8  p95    5.4  max   32.3 | vs desired mean    1.8 | accel  0.78 | holds<2mm 0/0 
+track:IC-QP Kp2 Kd2          vs plan mean    1.8  p95    5.2  max   32.9 | vs desired mean    1.8 | accel  0.72 | holds<2mm 0/0 
+track:IC-QP Kp4 Kd0.5        vs plan mean    1.9  p95    6.3  max   32.3 | vs desired mean    1.9 | accel  0.94 | holds<2mm 0/0 
+track:IC-QP Kp4 Kd1          vs plan mean    1.9  p95    6.9  max   33.0 | vs desired mean    1.9 | accel  0.83 | holds<2mm 0/0 
+track:IC-QP Kp4 Kd2          vs plan mean    1.9  p95    9.0  max   33.9 | vs desired mean    1.9 | accel  0.83 | holds<2mm 0/0 
+track:CLF-QP Kp0.25 Kd0.5    vs plan mean    4.0  p95   23.0  max   43.8 | vs desired mean    4.0 | accel  0.67 | holds<2mm 0/0 
+track:CLF-QP Kp0.25 Kd1      vs plan mean    3.7  p95   24.3  max   42.6 | vs desired mean    3.7 | accel  0.66 | holds<2mm 0/0 
+track:CLF-QP Kp0.25 Kd2      vs plan mean    3.2  p95   13.5  max   43.9 | vs desired mean    3.2 | accel  0.64 | holds<2mm 0/0 
+track:CLF-QP Kp0.5 Kd0.5     vs plan mean    3.5  p95   22.6  max   42.4 | vs desired mean    3.5 | accel  0.75 | holds<2mm 0/0 
+track:CLF-QP Kp0.5 Kd1       vs plan mean    3.2  p95   16.0  max   42.8 | vs desired mean    3.2 | accel  0.68 | holds<2mm 0/0 
+track:CLF-QP Kp0.5 Kd2       vs plan mean    2.9  p95   11.4  max   43.6 | vs desired mean    2.9 | accel  0.68 | holds<2mm 0/0 
+track:CLF-QP Kp1 Kd0.5       vs plan mean    3.0  p95   11.7  max   42.2 | vs desired mean    3.0 | accel  0.83 | holds<2mm 0/0 
+track:CLF-QP Kp1 Kd1         vs plan mean    2.8  p95   11.2  max   42.4 | vs desired mean    2.8 | accel  0.75 | holds<2mm 0/0 
+track:CLF-QP Kp1 Kd2         vs plan mean    2.7  p95   10.9  max   42.9 | vs desired mean    2.7 | accel  0.70 | holds<2mm 0/0 
+track:CLF-QP Kp2 Kd0.5       vs plan mean    2.7  p95   11.8  max   41.9 | vs desired mean    2.7 | accel  0.91 | holds<2mm 0/0 
+track:CLF-QP Kp2 Kd1         vs plan mean    2.6  p95   11.0  max   42.1 | vs desired mean    2.6 | accel  0.78 | holds<2mm 0/0 
+track:CLF-QP Kp2 Kd2         vs plan mean    2.6  p95   10.5  max   42.5 | vs desired mean    2.6 | accel  0.73 | holds<2mm 0/0 
+track:CLF-QP Kp4 Kd0.5       vs plan mean    2.0  p95    8.3  max   35.8 | vs desired mean    2.0 | accel  0.88 | holds<2mm 0/0 
+track:CLF-QP Kp4 Kd1         vs plan mean    2.4  p95   10.1  max   40.7 | vs desired mean    2.5 | accel  0.80 | holds<2mm 0/0 
+track:CLF-QP Kp4 Kd2         vs plan mean    2.5  p95   10.4  max   41.9 | vs desired mean    2.5 | accel  0.75 | holds<2mm 0/0 
+wrote /home/zach/runs/tendon_clf/20261223-184230-traj-bench-myohand5/tuning/direct/paper/results.json

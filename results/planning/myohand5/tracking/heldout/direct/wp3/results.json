@@ -1,0 +1,1124 @@
+{
+ "plan": "/home/zach/projects/tendon_clf-traj/results/planning/myohand5/plans/heldout/direct/wp3.npz",
+ "robot": "myohand5",
+ "robot_attrs": {},
+ "robust": null,
+ "plan_self": {
+  "plan_mean": 0.0,
+  "plan_p95": 0.0,
+  "plan_max": 0.0,
+  "acc_rms": 0.31479637556476026,
+  "desired_mean": 0.0,
+  "desired_p95": 0.0,
+  "desired_max": 0.0,
+  "hold_final": [],
+  "holds_within_2mm": 0
+ },
+ "results": {
+  "track:CLF-QP": {
+   "plan_mean": 0.009524509965629799,
+   "plan_p95": 0.02099209980894845,
+   "plan_max": 0.022941525074741557,
+   "acc_rms": 0.4311728232364022,
+   "desired_mean": 0.009526301099393834,
+   "desired_p95": 0.0209915104806384,
+   "desired_max": 0.022941525074741557,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:IC-QP": {
+   "plan_mean": 0.009186028176041604,
+   "plan_p95": 0.021060861723313402,
+   "plan_max": 0.02305733365258226,
+   "acc_rms": 0.3964280582179362,
+   "desired_mean": 0.009200093162838522,
+   "desired_p95": 0.02105947416375909,
+   "desired_max": 0.023057329200466804,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 40.0
+   }
+  },
+  "track:ID-CLF-QP": {
+   "plan_mean": 0.009296151776690699,
+   "plan_p95": 0.020847442501231737,
+   "plan_max": 0.02225854291772341,
+   "acc_rms": 0.3277169226313588,
+   "desired_mean": 0.00929106906534378,
+   "desired_p95": 0.020833134379472956,
+   "desired_max": 0.0223068706509445,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 100.0,
+    "Kd": 20.0
+   }
+  },
+  "track:IC": {
+   "plan_mean": 0.07056330356038844,
+   "plan_p95": 0.09518076939714328,
+   "plan_max": 0.10967437920179098,
+   "acc_rms": 0.8674213123652228,
+   "desired_mean": 0.07058286984244401,
+   "desired_p95": 0.09518076939714328,
+   "desired_max": 0.10967760139741771,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:IC Kp0.25 Kd1": {
+   "plan_mean": 0.0854076795011258,
+   "plan_p95": 0.14070790477424502,
+   "plan_max": 0.15791512718612807,
+   "acc_rms": 0.9075080848259441,
+   "desired_mean": 0.08542967447869246,
+   "desired_p95": 0.1406857109560867,
+   "desired_max": 0.15791512718612807,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 169.7056274847714
+   }
+  },
+  "track:IC Kp0.25 Kd0.5": {
+   "plan_mean": 0.08440679210073745,
+   "plan_p95": 0.13460982872226882,
+   "plan_max": 0.1591695608849804,
+   "acc_rms": 1.0589065764102752,
+   "desired_mean": 0.08442653813413198,
+   "desired_p95": 0.1346054059887181,
+   "desired_max": 0.15917017550519627,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 84.8528137423857
+   }
+  },
+  "track:UIC": {
+   "plan_mean": 0.07056330356038844,
+   "plan_p95": 0.09518076939714328,
+   "plan_max": 0.10967437920179098,
+   "acc_rms": 0.8674213123652228,
+   "desired_mean": 0.07058286984244401,
+   "desired_p95": 0.09518076939714328,
+   "desired_max": 0.10967760139741771,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:IC Kp0.5 Kd1": {
+   "plan_mean": 0.0608855070858692,
+   "plan_p95": 0.09523445490763464,
+   "plan_max": 0.10506734518128702,
+   "acc_rms": 0.6848123961414745,
+   "desired_mean": 0.06090529593933738,
+   "desired_p95": 0.09526272151820177,
+   "desired_max": 0.10527851105046393,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 240.0
+   }
+  },
+  "track:IC Kp0.5 Kd2": {
+   "plan_mean": 0.06528553365478516,
+   "plan_p95": 0.09496252448719959,
+   "plan_max": 0.10196911316403905,
+   "acc_rms": 0.8377780663924346,
+   "desired_mean": 0.06530662183374603,
+   "desired_p95": 0.09505833940251872,
+   "desired_max": 0.10215912066965202,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 480.0
+   }
+  },
+  "track:IC Kp0.25 Kd2": {
+   "plan_mean": 0.07282867348009578,
+   "plan_p95": 0.10125605380871186,
+   "plan_max": 0.1066674278717272,
+   "acc_rms": 0.7785606063067265,
+   "desired_mean": 0.07285196769095757,
+   "desired_p95": 0.10133558934705315,
+   "desired_max": 0.1067078280692284,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:IC Kp0.5 Kd0.5": {
+   "plan_mean": 0.05944775074397214,
+   "plan_p95": 0.09394958789136669,
+   "plan_max": 0.10811430055998372,
+   "acc_rms": 0.6602119477816043,
+   "desired_mean": 0.059465688435697966,
+   "desired_p95": 0.09402000587776202,
+   "desired_max": 0.10826767790698869,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 120.0
+   }
+  },
+  "track:IC Kp1 Kd1": {
+   "plan_mean": 0.07056330356038844,
+   "plan_p95": 0.09518076939714328,
+   "plan_max": 0.10967437920179098,
+   "acc_rms": 0.8674213123652228,
+   "desired_mean": 0.07058286984244401,
+   "desired_p95": 0.09518076939714328,
+   "desired_max": 0.10967760139741771,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:IC Kp1 Kd0.5": {
+   "plan_mean": 0.05393768860191989,
+   "plan_p95": 0.08671455752556079,
+   "plan_max": 0.09299593266209495,
+   "acc_rms": 1.1961784313026764,
+   "desired_mean": 0.05395728170562374,
+   "desired_p95": 0.08673185028149645,
+   "desired_max": 0.09306300914834673,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 169.7056274847714
+   }
+  },
+  "track:IC Kp1 Kd2": {
+   "plan_mean": 0.053260765082695595,
+   "plan_p95": 0.08481361892780476,
+   "plan_max": 0.10046987282159407,
+   "acc_rms": 1.2659164227147734,
+   "desired_mean": 0.053279836870477285,
+   "desired_p95": 0.08485243643748754,
+   "desired_max": 0.10068041118283548,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 678.8225099390856
+   }
+  },
+  "track:IC Kp2 Kd1": {
+   "plan_mean": 0.04532490877838199,
+   "plan_p95": 0.07197055110355949,
+   "plan_max": 0.08357471752895843,
+   "acc_rms": 1.1669313396028846,
+   "desired_mean": 0.04534568510541583,
+   "desired_p95": 0.0720437969575699,
+   "desired_max": 0.0838346556218058,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 480.0
+   }
+  },
+  "track:IC Kp4 Kd0.5": {
+   "plan_mean": 0.06581220979156525,
+   "plan_p95": 0.08701355381609767,
+   "plan_max": 0.09289672702231234,
+   "acc_rms": 2.6552543772667314,
+   "desired_mean": 0.06583449199700797,
+   "desired_p95": 0.08705197031163008,
+   "desired_max": 0.09289700697069364,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:IC Kp4 Kd1": {
+   "plan_mean": 0.06576342144693703,
+   "plan_p95": 0.08890164423717355,
+   "plan_max": 0.09240008329596437,
+   "acc_rms": 2.080490368542798,
+   "desired_mean": 0.06578632870945562,
+   "desired_p95": 0.08892064021008012,
+   "desired_max": 0.0924133607537547,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 678.8225099390856
+   }
+  },
+  "track:IC Kp2 Kd2": {
+   "plan_mean": 0.04898784116761382,
+   "plan_p95": 0.08232378050127379,
+   "plan_max": 0.10289204911696884,
+   "acc_rms": 1.5838356393033317,
+   "desired_mean": 0.04900792044882131,
+   "desired_p95": 0.08239761780875887,
+   "desired_max": 0.10311970072121439,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 960.0
+   }
+  },
+  "track:IC Kp2 Kd0.5": {
+   "plan_mean": 0.06440449527499367,
+   "plan_p95": 0.08493828426999796,
+   "plan_max": 0.09156031390372363,
+   "acc_rms": 2.1112501401890773,
+   "desired_mean": 0.06442460989478313,
+   "desired_p95": 0.08494618915301275,
+   "desired_max": 0.09159591772403163,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 240.0
+   }
+  },
+  "track:IC Kp4 Kd2": {
+   "plan_mean": 0.03964709541223178,
+   "plan_p95": 0.0702808666612578,
+   "plan_max": 0.07756167620655378,
+   "acc_rms": 1.8897222941622551,
+   "desired_mean": 0.03966892200639839,
+   "desired_p95": 0.07036570726996558,
+   "desired_max": 0.07762891735576036,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 1357.6450198781713
+   }
+  },
+  "track:UIC Kp0.25 Kd0.5": {
+   "plan_mean": 0.08440679210073745,
+   "plan_p95": 0.13460982872226882,
+   "plan_max": 0.1591695608849804,
+   "acc_rms": 1.0589065764102752,
+   "desired_mean": 0.08442653813413198,
+   "desired_p95": 0.1346054059887181,
+   "desired_max": 0.15917017550519627,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 84.8528137423857
+   }
+  },
+  "track:UIC Kp0.25 Kd1": {
+   "plan_mean": 0.0854076795011258,
+   "plan_p95": 0.14070790477424502,
+   "plan_max": 0.15791512718612807,
+   "acc_rms": 0.9075080848259441,
+   "desired_mean": 0.08542967447869246,
+   "desired_p95": 0.1406857109560867,
+   "desired_max": 0.15791512718612807,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 169.7056274847714
+   }
+  },
+  "track:UIC Kp0.5 Kd2": {
+   "plan_mean": 0.06528553365478516,
+   "plan_p95": 0.09496252448719959,
+   "plan_max": 0.10196911316403905,
+   "acc_rms": 0.8377780663924346,
+   "desired_mean": 0.06530662183374603,
+   "desired_p95": 0.09505833940251872,
+   "desired_max": 0.10215912066965202,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 480.0
+   }
+  },
+  "track:UIC Kp0.25 Kd2": {
+   "plan_mean": 0.07282867348009578,
+   "plan_p95": 0.10125605380871186,
+   "plan_max": 0.1066674278717272,
+   "acc_rms": 0.7785606063067265,
+   "desired_mean": 0.07285196769095757,
+   "desired_p95": 0.10133558934705315,
+   "desired_max": 0.1067078280692284,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:UIC Kp0.5 Kd0.5": {
+   "plan_mean": 0.05944775074397214,
+   "plan_p95": 0.09394958789136669,
+   "plan_max": 0.10811430055998372,
+   "acc_rms": 0.6602119477816043,
+   "desired_mean": 0.059465688435697966,
+   "desired_p95": 0.09402000587776202,
+   "desired_max": 0.10826767790698869,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 120.0
+   }
+  },
+  "track:UIC Kp0.5 Kd1": {
+   "plan_mean": 0.0608855070858692,
+   "plan_p95": 0.09523445490763464,
+   "plan_max": 0.10506734518128702,
+   "acc_rms": 0.6848123961414745,
+   "desired_mean": 0.06090529593933738,
+   "desired_p95": 0.09526272151820177,
+   "desired_max": 0.10527851105046393,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 240.0
+   }
+  },
+  "track:UIC Kp1 Kd0.5": {
+   "plan_mean": 0.05393768860191989,
+   "plan_p95": 0.08671455752556079,
+   "plan_max": 0.09299593266209495,
+   "acc_rms": 1.1961784313026764,
+   "desired_mean": 0.05395728170562374,
+   "desired_p95": 0.08673185028149645,
+   "desired_max": 0.09306300914834673,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 169.7056274847714
+   }
+  },
+  "track:UIC Kp1 Kd1": {
+   "plan_mean": 0.07056330356038844,
+   "plan_p95": 0.09518076939714328,
+   "plan_max": 0.10967437920179098,
+   "acc_rms": 0.8674213123652228,
+   "desired_mean": 0.07058286984244401,
+   "desired_p95": 0.09518076939714328,
+   "desired_max": 0.10967760139741771,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:UIC Kp1 Kd2": {
+   "plan_mean": 0.053260765082695595,
+   "plan_p95": 0.08481361892780476,
+   "plan_max": 0.10046987282159407,
+   "acc_rms": 1.2659164227147734,
+   "desired_mean": 0.053279836870477285,
+   "desired_p95": 0.08485243643748754,
+   "desired_max": 0.10068041118283548,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 678.8225099390856
+   }
+  },
+  "track:UIC Kp4 Kd1": {
+   "plan_mean": 0.06576342144693703,
+   "plan_p95": 0.08890164423717355,
+   "plan_max": 0.09240008329596437,
+   "acc_rms": 2.080490368542798,
+   "desired_mean": 0.06578632870945562,
+   "desired_p95": 0.08892064021008012,
+   "desired_max": 0.0924133607537547,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 678.8225099390856
+   }
+  },
+  "track:UIC Kp2 Kd1": {
+   "plan_mean": 0.04532490877838199,
+   "plan_p95": 0.07197055110355949,
+   "plan_max": 0.08357471752895843,
+   "acc_rms": 1.1669313396028846,
+   "desired_mean": 0.04534568510541583,
+   "desired_p95": 0.0720437969575699,
+   "desired_max": 0.0838346556218058,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 480.0
+   }
+  },
+  "track:UIC Kp2 Kd2": {
+   "plan_mean": 0.04898784116761382,
+   "plan_p95": 0.08232378050127379,
+   "plan_max": 0.10289204911696884,
+   "acc_rms": 1.5838356393033317,
+   "desired_mean": 0.04900792044882131,
+   "desired_p95": 0.08239761780875887,
+   "desired_max": 0.10311970072121439,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 960.0
+   }
+  },
+  "track:UIC Kp2 Kd0.5": {
+   "plan_mean": 0.06440449527499367,
+   "plan_p95": 0.08493828426999796,
+   "plan_max": 0.09156031390372363,
+   "acc_rms": 2.1112501401890773,
+   "desired_mean": 0.06442460989478313,
+   "desired_p95": 0.08494618915301275,
+   "desired_max": 0.09159591772403163,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 6400.0,
+    "Kd": 240.0
+   }
+  },
+  "track:UIC Kp4 Kd0.5": {
+   "plan_mean": 0.06581220979156525,
+   "plan_p95": 0.08701355381609767,
+   "plan_max": 0.09289672702231234,
+   "acc_rms": 2.6552543772667314,
+   "desired_mean": 0.06583449199700797,
+   "desired_p95": 0.08705197031163008,
+   "desired_max": 0.09289700697069364,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 339.4112549695428
+   }
+  },
+  "track:UIC Kp4 Kd2": {
+   "plan_mean": 0.03964709541223178,
+   "plan_p95": 0.0702808666612578,
+   "plan_max": 0.07756167620655378,
+   "acc_rms": 1.8897222941622551,
+   "desired_mean": 0.03966892200639839,
+   "desired_p95": 0.07036570726996558,
+   "desired_max": 0.07762891735576036,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 12800.0,
+    "Kd": 1357.6450198781713
+   }
+  },
+  "track:IC-QP Kp0.25 Kd0.5": {
+   "plan_mean": 0.010839482325833793,
+   "plan_p95": 0.02473330776786924,
+   "plan_max": 0.025889249658293347,
+   "acc_rms": 0.354652849684154,
+   "desired_mean": 0.010836180832448118,
+   "desired_p95": 0.024726584579474672,
+   "desired_max": 0.025889249658293347,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 100.0,
+    "Kd": 10.0
+   }
+  },
+  "track:IC-QP Kp0.25 Kd1": {
+   "plan_mean": 0.009335649017979663,
+   "plan_p95": 0.02139740161535896,
+   "plan_max": 0.023326235715753686,
+   "acc_rms": 0.3486367058181613,
+   "desired_mean": 0.00933735184961447,
+   "desired_p95": 0.021383040540316978,
+   "desired_max": 0.02336809886687028,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 100.0,
+    "Kd": 20.0
+   }
+  },
+  "track:IC-QP Kp0.25 Kd2": {
+   "plan_mean": 0.00928300802879103,
+   "plan_p95": 0.02134303306254384,
+   "plan_max": 0.02411315307247356,
+   "acc_rms": 0.35281885838162896,
+   "desired_mean": 0.009287136679007574,
+   "desired_p95": 0.021339219555116612,
+   "desired_max": 0.02415811630274034,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 100.0,
+    "Kd": 40.0
+   }
+  },
+  "track:IC-QP Kp0.5 Kd1": {
+   "plan_mean": 0.009200227735576539,
+   "plan_p95": 0.02135558185574152,
+   "plan_max": 0.02313697416263037,
+   "acc_rms": 0.36893598170076874,
+   "desired_mean": 0.009210357818711467,
+   "desired_p95": 0.021347125655398647,
+   "desired_max": 0.023136816973226497,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 28.284271247461902
+   }
+  },
+  "track:IC-QP Kp0.5 Kd0.5": {
+   "plan_mean": 0.00921501302162179,
+   "plan_p95": 0.02131937359739281,
+   "plan_max": 0.023448827873322108,
+   "acc_rms": 0.39347424031414646,
+   "desired_mean": 0.009224554348279844,
+   "desired_p95": 0.02130263657200001,
+   "desired_max": 0.023493034179905607,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 14.142135623730951
+   }
+  },
+  "track:IC-QP Kp0.5 Kd2": {
+   "plan_mean": 0.009328793369644497,
+   "plan_p95": 0.021266038551638035,
+   "plan_max": 0.023744028138847167,
+   "acc_rms": 0.3855539825665983,
+   "desired_mean": 0.009340190941273419,
+   "desired_p95": 0.021266038551638035,
+   "desired_max": 0.023794577891076578,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:IC-QP Kp1 Kd0.5": {
+   "plan_mean": 0.009142109951758237,
+   "plan_p95": 0.020757912977525005,
+   "plan_max": 0.023182373052092153,
+   "acc_rms": 0.41536834410847984,
+   "desired_mean": 0.009154392505489816,
+   "desired_p95": 0.020746132098120387,
+   "desired_max": 0.023182288363491482,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 20.0
+   }
+  },
+  "track:IC-QP Kp1 Kd1": {
+   "plan_mean": 0.009186028176041604,
+   "plan_p95": 0.021060861723313402,
+   "plan_max": 0.02305733365258226,
+   "acc_rms": 0.3964280582179362,
+   "desired_mean": 0.009200093162838522,
+   "desired_p95": 0.02105947416375909,
+   "desired_max": 0.023057329200466804,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 40.0
+   }
+  },
+  "track:IC-QP Kp1 Kd2": {
+   "plan_mean": 0.009138932329956368,
+   "plan_p95": 0.021066658511941182,
+   "plan_max": 0.023199523620945038,
+   "acc_rms": 0.40674431971920433,
+   "desired_mean": 0.009156017772741677,
+   "desired_p95": 0.02103516816420198,
+   "desired_max": 0.023199523620945038,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 80.0
+   }
+  },
+  "track:IC-QP Kp2 Kd0.5": {
+   "plan_mean": 0.009095675303626509,
+   "plan_p95": 0.020845885938457973,
+   "plan_max": 0.02307938357863833,
+   "acc_rms": 0.46793256325883964,
+   "desired_mean": 0.009110615348202447,
+   "desired_p95": 0.020844561427772246,
+   "desired_max": 0.023079299661085163,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 28.284271247461902
+   }
+  },
+  "track:IC-QP Kp2 Kd2": {
+   "plan_mean": 0.00909720827179781,
+   "plan_p95": 0.020750712647372074,
+   "plan_max": 0.022925616654229507,
+   "acc_rms": 0.4330931391021226,
+   "desired_mean": 0.009117478352379865,
+   "desired_p95": 0.020735940456098383,
+   "desired_max": 0.02292493946882496,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 113.13708498984761
+   }
+  },
+  "track:IC-QP Kp2 Kd1": {
+   "plan_mean": 0.009624654057822816,
+   "plan_p95": 0.022142098041026192,
+   "plan_max": 0.02547683044874644,
+   "acc_rms": 0.43652906774369515,
+   "desired_mean": 0.009642017520288237,
+   "desired_p95": 0.022123524062026674,
+   "desired_max": 0.025475422619411124,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:IC-QP Kp4 Kd0.5": {
+   "plan_mean": 0.00965342237083105,
+   "plan_p95": 0.022039144788692077,
+   "plan_max": 0.025351524431763146,
+   "acc_rms": 0.5493171152235362,
+   "desired_mean": 0.009672814229000444,
+   "desired_p95": 0.02203063226137348,
+   "desired_max": 0.0253468407562147,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 40.0
+   }
+  },
+  "track:IC-QP Kp4 Kd1": {
+   "plan_mean": 0.009620959926387116,
+   "plan_p95": 0.022048521074896285,
+   "plan_max": 0.02538894570141924,
+   "acc_rms": 0.4824327728375892,
+   "desired_mean": 0.009641986901034153,
+   "desired_p95": 0.02204056072030997,
+   "desired_max": 0.025384937464085024,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 80.0
+   }
+  },
+  "track:CLF-QP Kp0.25 Kd0.5": {
+   "plan_mean": 0.0094246322246183,
+   "plan_p95": 0.021309377082126834,
+   "plan_max": 0.023102400601980697,
+   "acc_rms": 0.38027507344451505,
+   "desired_mean": 0.009417496147962697,
+   "desired_p95": 0.02129399970924916,
+   "desired_max": 0.023102400601980697,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 14.142135623730951
+   }
+  },
+  "track:IC-QP Kp4 Kd2": {
+   "plan_mean": 0.009111393623139185,
+   "plan_p95": 0.020738164588947155,
+   "plan_max": 0.022852036064159004,
+   "acc_rms": 0.45533865645360955,
+   "desired_mean": 0.009133832538032367,
+   "desired_p95": 0.02073424765181285,
+   "desired_max": 0.022849942212272833,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 160.0
+   }
+  },
+  "track:CLF-QP Kp0.25 Kd1": {
+   "plan_mean": 0.009404784490057194,
+   "plan_p95": 0.02128503595536781,
+   "plan_max": 0.023110175004956757,
+   "acc_rms": 0.35931528642978305,
+   "desired_mean": 0.009398729623202035,
+   "desired_p95": 0.021279173492348445,
+   "desired_max": 0.023110150634864376,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 28.284271247461902
+   }
+  },
+  "track:CLF-QP Kp0.25 Kd2": {
+   "plan_mean": 0.009496649399943961,
+   "plan_p95": 0.021215306579253166,
+   "plan_max": 0.023791806905526607,
+   "acc_rms": 0.37984142902603896,
+   "desired_mean": 0.009493342859114295,
+   "desired_p95": 0.02118279205385559,
+   "desired_max": 0.02384262275256168,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 200.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:CLF-QP Kp0.5 Kd1": {
+   "plan_mean": 0.009358516079545121,
+   "plan_p95": 0.02101174434463509,
+   "plan_max": 0.02286499646162156,
+   "acc_rms": 0.40107340023790344,
+   "desired_mean": 0.009356396267488265,
+   "desired_p95": 0.021010559426472904,
+   "desired_max": 0.02286427750008367,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 40.0
+   }
+  },
+  "track:CLF-QP Kp0.5 Kd0.5": {
+   "plan_mean": 0.009325932321826727,
+   "plan_p95": 0.02072052582427603,
+   "plan_max": 0.023058386487292287,
+   "acc_rms": 0.41748808940119514,
+   "desired_mean": 0.009321026270944424,
+   "desired_p95": 0.020720851617271354,
+   "desired_max": 0.023058386487292287,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 20.0
+   }
+  },
+  "track:CLF-QP Kp0.5 Kd2": {
+   "plan_mean": 0.009286702436813276,
+   "plan_p95": 0.02105097195955239,
+   "plan_max": 0.023224379776279266,
+   "acc_rms": 0.40313093635617636,
+   "desired_mean": 0.009287977494610163,
+   "desired_p95": 0.021051574041985262,
+   "desired_max": 0.023224379776279266,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 400.0,
+    "Kd": 80.0
+   }
+  },
+  "track:CLF-QP Kp1 Kd2": {
+   "plan_mean": 0.009222855610477662,
+   "plan_p95": 0.02074040371993467,
+   "plan_max": 0.02292098315897739,
+   "acc_rms": 0.4313069646620325,
+   "desired_mean": 0.009227928338782132,
+   "desired_p95": 0.020739401151220326,
+   "desired_max": 0.022920621373906616,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 113.13708498984761
+   }
+  },
+  "track:CLF-QP Kp1 Kd1": {
+   "plan_mean": 0.009524509965629799,
+   "plan_p95": 0.02099209980894845,
+   "plan_max": 0.022941525074741557,
+   "acc_rms": 0.4311728232364022,
+   "desired_mean": 0.009526301099393834,
+   "desired_p95": 0.0209915104806384,
+   "desired_max": 0.022941525074741557,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:CLF-QP Kp2 Kd0.5": {
+   "plan_mean": 0.00976909074837512,
+   "plan_p95": 0.022078014180271867,
+   "plan_max": 0.025347784394877882,
+   "acc_rms": 0.5446694550564873,
+   "desired_mean": 0.009774388419603682,
+   "desired_p95": 0.022069951357137296,
+   "desired_max": 0.02534479176537956,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 40.0
+   }
+  },
+  "track:CLF-QP Kp1 Kd0.5": {
+   "plan_mean": 0.009313856086169983,
+   "plan_p95": 0.020941413333591005,
+   "plan_max": 0.022713906015553405,
+   "acc_rms": 0.47716916430414674,
+   "desired_mean": 0.00931315959718793,
+   "desired_p95": 0.020939297462132588,
+   "desired_max": 0.022713495821388062,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 800.0,
+    "Kd": 28.284271247461902
+   }
+  },
+  "track:CLF-QP Kp2 Kd1": {
+   "plan_mean": 0.009734131548697482,
+   "plan_p95": 0.022069916584775563,
+   "plan_max": 0.025387303448779173,
+   "acc_rms": 0.47998794948598666,
+   "desired_mean": 0.009741328528463905,
+   "desired_p95": 0.022061807701934073,
+   "desired_max": 0.025386105106429323,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 80.0
+   }
+  },
+  "track:CLF-QP Kp2 Kd2": {
+   "plan_mean": 0.009207436587206443,
+   "plan_p95": 0.020739079263053,
+   "plan_max": 0.022844279624972225,
+   "acc_rms": 0.45288803578225617,
+   "desired_mean": 0.009216738019262035,
+   "desired_p95": 0.020736098804546816,
+   "desired_max": 0.02284225412630609,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 1600.0,
+    "Kd": 160.0
+   }
+  },
+  "track:CLF-QP Kp4 Kd0.5": {
+   "plan_mean": 0.009171689549600124,
+   "plan_p95": 0.02085978098307791,
+   "plan_max": 0.022820106339898123,
+   "acc_rms": 0.5740109404446508,
+   "desired_mean": 0.009181198297509702,
+   "desired_p95": 0.020868435585518617,
+   "desired_max": 0.022820106339898123,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 56.568542494923804
+   }
+  },
+  "track:CLF-QP Kp4 Kd1": {
+   "plan_mean": 0.009213815001435482,
+   "plan_p95": 0.020877164015229845,
+   "plan_max": 0.022753507466302326,
+   "acc_rms": 0.5204786410202386,
+   "desired_mean": 0.009224325252930295,
+   "desired_p95": 0.020871649157942082,
+   "desired_max": 0.02275240464436065,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 113.13708498984761
+   }
+  },
+  "track:CLF-QP Kp4 Kd2": {
+   "plan_mean": 0.009205091690152812,
+   "plan_p95": 0.020738591736526587,
+   "plan_max": 0.02275498077625528,
+   "acc_rms": 0.47815091748341454,
+   "desired_mean": 0.009217161672022843,
+   "desired_p95": 0.02073705391827167,
+   "desired_max": 0.02275426905382344,
+   "hold_final": [],
+   "holds_within_2mm": 0,
+   "stop": "",
+   "qp_failures": 0,
+   "gains": {
+    "Kp": 3200.0,
+    "Kd": 226.27416997969522
+   }
+  }
+ }
+}
