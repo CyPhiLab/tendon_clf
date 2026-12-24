@@ -21,12 +21,15 @@ import numpy as np
 
 from make_clf_fig import INK, INK2, OUT, ROOT, XYZ, hold_legend, label_holds  # also applies the shared rcParams
 
-ROBOTS = [('myohand', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob')]
+# The paper's MyoHand is the five-fingertip hand (myohand5, 2026-12-23): its panel shows each tip's distance to its target.
+ROBOTS = [('myohand5', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob')]
+TIPS5 = ('thumb', 'index', 'middle', 'ring', 'little')
 MODELS = {'tendon': 'mujoco_models/tendon/tendon_horz_control.xml',     # as robot.MODEL_PATH_OVERRIDES
           'helix': 'mujoco_models/helix/helix_horz_control.xml',
           'spirob_horz': 'mujoco_models/spirob/spirob_horz_control.xml',
           'helix9': 'mujoco_models/helix/helix_tendon_control.xml',
-          'myohand': 'mujoco_models/myohand/myohand_control.xml'}
+          'myohand': 'mujoco_models/myohand/myohand_control.xml',
+          'myohand5': 'mujoco_models/myohand/myohand5_control.xml'}
 
 
 def hinge_dofs(robot):
@@ -85,6 +88,16 @@ def main():
 
     for ax, (robot, label) in zip(axes[1:4], ROBOTS):
         d = data[robot]
+        if d['x'].shape[1] > 3:      # several tips (myohand5): each tip's distance to its target, and their mean
+            e = 100 * np.linalg.norm((d['x'] - d['xd']).reshape(len(d['t']), -1, 3), axis=2)
+            for i in range(e.shape[1]):
+                ax.plot(d['t'], e[:, i], color=plt.cm.viridis(i / (e.shape[1] - 1)), lw=0.8, label=TIPS5[i])
+            ax.plot(d['t'], e.mean(axis=1), color=INK, lw=1.3, label='mean')
+            ax.set_ylabel(f'{label} tip error (cm)')
+            ax.set_ylim(0, min(e.max(), 4.0 * max(np.median(e), 1.0)) * 1.35)
+            ax.legend(ncol=6, loc='upper center', frameon=True, framealpha=0.9, handlelength=1.0, columnspacing=0.5,
+                      fontsize=6)
+            continue
         # Relative to the centre of the set-point loop, so loops of a few cm far from the origin (the MyoHand's
         # fingertip is ~1.5 m up) stay readable; the targets' own spread sets the scale.
         c0 = np.unique(d['xd'], axis=0).mean(axis=0)
@@ -99,8 +112,9 @@ def main():
         lo, hi = min(lo, tlo), max(hi, thi)
         pad = 0.08 * (hi - lo)
         ax.set_ylim(lo - pad, hi + 3.2 * pad)            # head room for the legend
-    handles, labels = axes[1].get_legend_handles_labels()
-    axes[1].legend(handles + [plt.Line2D([], [], ls='--', color=INK2)], labels + ['target'], ncol=4,
+    first_xyz = next(ax for ax, (r, _) in zip(axes[1:4], ROBOTS) if data[r]['x'].shape[1] == 3)
+    handles, labels = first_xyz.get_legend_handles_labels()
+    first_xyz.legend(handles + [plt.Line2D([], [], ls='--', color=INK2)], labels + ['target'], ncol=4,
                    loc='upper center', bbox_to_anchor=(0.5, 1.0), frameon=True, framealpha=0.9,
                    handlelength=1.6, columnspacing=0.8)
     if with_qdot:
@@ -135,7 +149,8 @@ def main():
         fig.savefig(OUT / f'{name}.{ext}', bbox_inches='tight', pad_inches=0.02)
     for robot, label in ROBOTS:
         d = data[robot]
-        err = np.linalg.norm(d['x'][-1] - d['xd'][-1])
+        dd = (d['x'][-1] - d['xd'][-1]).reshape(-1, 3)
+        err = np.linalg.norm(dd, axis=1).mean()      # mean over tips (one tip: |x - xd|)
         print(f'{label}: max V/V0 {np.max(d["V"] / d["V"][0]):.2f}, final error {1e3 * err:.1f} mm')
     print(f'wrote {OUT / name}.pdf/.png')
 

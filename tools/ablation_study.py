@@ -10,7 +10,8 @@ Usage:
   python tools/ablation_study.py --table-only    # rebuild the table from results/ablation/*.json
   python tools/ablation_study.py --robots helix --variants ours full_id
   python tools/ablation_study.py --weights       # each tuned weight off alone -> table_ablation_weights.tex
-  python tools/ablation_study.py --counts --table-only   # paper table: points converged -> table_ablation_counts.tex
+  python tools/ablation_study.py --errors --table-only   # paper table: SS error per robot -> table_ablation_errors.tex
+  python tools/ablation_study.py --counts --table-only   # old paper table: points converged -> table_ablation_counts.tex
   python tools/ablation_study.py --w1-sweep      # task-acceleration weight sweep -> table_ablation_w1.tex
 """
 
@@ -59,9 +60,10 @@ VARIANTS = {
 }
 # The paper's robots. helix9 and myohand run in their demo loops (tools/sequence_demo_robots.py), as they were tuned;
 # the earlier tendon (Finger) and helix remain available.
-ROBOTS = [('myohand', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob')]
-OTHER_ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix (joint torque)')]
-DEMO_ROBOTS = ('helix9', 'myohand')
+# The paper's MyoHand is the five-fingertip hand (myohand5, 2026-12-23); myohand (index tip only) stays available.
+ROBOTS = [('myohand5', 'MyoHand'), ('helix9', 'Helix'), ('spirob_horz', 'SpiRob')]
+OTHER_ROBOTS = [('tendon', 'Finger'), ('helix', 'Helix (joint torque)'), ('myohand', 'MyoHand (index tip)')]
+DEMO_ROBOTS = ('helix9', 'myohand', 'myohand5')
 
 # Task-acceleration weight sweep: w1 (robot.reg_task_acc) scaled by these factors of the robot's
 # tuned value; factor 1 is 'ours'. Variant names are 'w1x<factor>'.
@@ -198,6 +200,7 @@ COUNT_VARIANTS = [
 # Variants that leave a robot's controller unchanged, shown as "--": MyoHand has a muscle on every joint
 # (n_act = n_v, so no unactuated rows), beta = 0 and no actuated-row slack; SpiRob has no actuated-row slack.
 NOT_APPLICABLE = {'myohand': {'full_id', 'soft_rows_0p1', 'soft_rows_1e3', 'beta0', 'no_slack'},
+                  'myohand5': {'full_id', 'soft_rows_0p1', 'soft_rows_1e3', 'beta0', 'no_slack'},
                   'spirob_horz': {'no_slack'}}
 
 
@@ -229,6 +232,51 @@ def write_count_table(robots, variants=COUNT_VARIANTS, table=COUNT_TABLE):
                 continue
             n = sum(p['converged'] for p in rec['points'])
             cells.append(f'{n}' + (r'$^{\ddagger}$' if rec.get('qp_failures') else ''))
+        lines.append(f'{label} & ' + ' & '.join(cells) + r' \\')
+        if v == 'ours':
+            lines.append(r'\midrule')
+    lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
+    table.write_text('\n'.join(lines) + '\n')
+    print(f'wrote {table}')
+
+
+# Paper ablation table in error terms (2026-12-23): per robot, the SS error over the four set points.
+ERROR_TABLE = ROOT / 'tools' / 'hardware_figs' / 'figures' / 'table_ablation_errors.tex'
+
+
+def _mm(v):
+    return f'{v:.2f}' if v < 1 else f'{v:.1f}' if v < 10 else f'{v:.0f}'
+
+
+def write_error_table(robots, variants=COUNT_VARIANTS, table=ERROR_TABLE):
+    """Paper-format ablation table: mean (worst) SS error over the four set points, per robot and variant."""
+    import sequence_benchmark as sb
+    lines = [r'\begin{table}[t]', r'\centering',
+             r'\caption{Ablation of Soft ID-CLF-QP on the set-point sequence: steady-state error in mm, mean (worst) over '
+             r'the four set points, each averaged over the last ' + f'{sb.SS_WINDOW:g}' + r'\,s of its hold; on the '
+             r'MyoHand, the mean over the five fingertips. Each row changes one ingredient; all other weights are those '
+             r'of Table~\ref{tab:params}; $w_3>0$ restores the earlier tuned input penalty (MyoHand 1.5, Helix 0.2, '
+             r'SpiRob 1.5). $^{\ddagger}$QP failures during the run. --: the variant does not change the controller on '
+             r'this robot.}',
+             r'\label{tab:ablation}', r'\setlength{\tabcolsep}{5pt}', r'\renewcommand{\arraystretch}{1.15}',
+             r'\begin{tabular}{l' + 'c' * len(robots) + '}', r'\toprule',
+             r'\textbf{Variant} & ' + ' & '.join(rf'\textbf{{{lab}}}' for _, lab in robots) + r' \\',
+             r'\midrule']
+    for v, label in variants:
+        cells = []
+        for robot_name, _ in robots:
+            if v in NOT_APPLICABLE.get(robot_name, ()):
+                cells.append('--')
+                continue
+            path = OUT_DIR / f'{robot_name}_{v}.json'
+            rec = json.loads(path.read_text()) if path.exists() else {}
+            if 'points' not in rec:
+                cells.append('diverged' if rec else '?')
+                continue
+            e = np.array([p['err_mm'] for p in rec['points']])
+            cells.append(f'{_mm(e.mean())} ({_mm(e.max())})' + (r'$^{\ddagger}$' if rec.get('qp_failures') else ''))
+            print(f'{robot_name:12s} {v:14s} SS error mean {e.mean():8.2f} worst {e.max():8.2f} mm  '
+                  f'qp failures {rec.get("qp_failures", 0)}')
         lines.append(f'{label} & ' + ' & '.join(cells) + r' \\')
         if v == 'ours':
             lines.append(r'\midrule')
@@ -289,22 +337,24 @@ def main():
                     help='weight-off ablation (each tuned cost weight off alone) -> table_ablation_weights.tex')
     ap.add_argument('--jobs', type=int, default=6, help='parallel simulations')
     ap.add_argument('--table-only', action='store_true')
+    ap.add_argument('--errors', action='store_true',
+                    help='the paper table: SS error (mean and worst over the set points) per robot (table_ablation_errors.tex)')
     ap.add_argument('--counts', action='store_true',
-                    help='the paper table: set points converged per robot (table_ablation_counts.tex)')
+                    help='the old paper table: set points converged per robot (table_ablation_counts.tex)')
     ap.add_argument('--_worker', nargs=2, metavar=('ROBOT', 'VARIANT'), help=argparse.SUPPRESS)
     args = ap.parse_args()
 
     if args._worker:
         print(json.dumps(run_one(*args._worker)))
         return
-    if args.variants is None and args.counts:
+    if args.variants is None and (args.counts or args.errors):
         args.variants = [v for v, _ in COUNT_VARIANTS]
     if args.variants is None:
         args.variants = ([w1_variant(f) for f in W1_FACTORS] if args.w1_sweep
                          else WEIGHT_VARIANTS if args.weights else ABLATION_VARIANTS)
     if not args.table_only:
         pairs = [(r, v) for v in args.variants for r in args.robots
-                 if not (args.counts and v in NOT_APPLICABLE.get(r, ()))]
+                 if not ((args.counts or args.errors) and v in NOT_APPLICABLE.get(r, ()))]
 
         def launch(pair):
             if pair[0] in DEMO_ROBOTS:
@@ -318,7 +368,9 @@ def main():
         with ThreadPoolExecutor(args.jobs) as pool:
             list(pool.map(launch, pairs))
     robots = [rr for rr in ROBOTS + OTHER_ROBOTS if rr[0] in args.robots]
-    if args.counts:
+    if args.errors:
+        write_error_table(robots)
+    elif args.counts:
         write_count_table(robots)
     elif args.w1_sweep:
         write_w1_table(robots)

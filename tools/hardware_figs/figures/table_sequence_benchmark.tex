@@ -1,29 +1,30 @@
 \begin{table}[t]
 \centering
-\caption{Combined benchmark comparison for sequential set point tracking across three robot platforms (mean $\pm$ std over the 10\,s set-point holds). $^{\dagger}$Some holds did not settle. $^{\ddagger}$Failed convergence: steady-state error above 50\,\% of the step.}
+\caption{Combined benchmark comparison for sequential set point tracking across three robot platforms. SS error: mean / median / worst over the 10\,s set-point holds of the error averaged over the last 2\,s of each hold; on the MyoHand the error is the mean over the five fingertips of each tip\textquotesingle s distance to its target. Other columns: mean $\pm$ std over the holds. Bold: best per robot. $^{\dagger}$Some holds did not settle. $^{\ddagger}$SS error above 50\,\% of the step on average. On the MyoHand and the Helix, CLF-QP is solved over the inputs; solved over the task acceleration, its QP has no solution at nearly every step there.}
 \label{tab:combined_benchmark}
 \resizebox{0.99\linewidth}{!}{%
 \begin{tabular}{|c|c|c|c|c|c|}
 \hline
 \textbf{Robot} & \textbf{Controller} & \textbf{SS Error (mm)} & \textbf{Settling (s)} & \textbf{SS RMS $\boldsymbol{\dot{q}}$ (mrad/s)} & \textbf{Solve (ms)} \\
+ & & mean / median / worst & & & \\
 \hline
-\multirow{5}{*}{MyoHand}& CLF-QP & 203.23 $\pm$ 20.98 & --$^{\ddagger}$ & 4.1 $\pm$ 2.7 & 1.68 \\
-& Soft ID-CLF-QP (ours) & \textbf{0.08 $\pm$ 0.12} & 1.92 $\pm$ 1.49 & \textbf{7.6 $\pm$ 10.2} & 1.97 \\
-& IC & 75.81 $\pm$ 18.62 & --$^{\ddagger}$ & 0.4 $\pm$ 0.8 & 1.63 \\
-& UIC & 75.81 $\pm$ 18.62 & --$^{\ddagger}$ & 0.4 $\pm$ 0.8 & 1.90 \\
-& IC-QP & 0.13 $\pm$ 0.13 & \textbf{1.08 $\pm$ 0.30} & 14.2 $\pm$ 7.8 & \textbf{1.58} \\
+\multirow{5}{*}{MyoHand}& CLF-QP & 4.78 / 1.81 / 12.11 & \textbf{0.33 $\pm$ 0.09} & \textbf{1.5 $\pm$ 1.8} & 2.37 \\
+& Soft ID-CLF-QP (ours) & 4.77 / 2.42 / 11.97 & 0.98 $\pm$ 0.45 & 9.9 $\pm$ 12.1 & 2.41 \\
+& IC & 75.08 / 74.61 / 92.47$^{\ddagger}$ & 2.30 $\pm$ 2.62 & 63.4 $\pm$ 81.9 & 2.08 \\
+& UIC & 75.08 / 74.61 / 92.47$^{\ddagger}$ & 2.30 $\pm$ 2.62 & 63.4 $\pm$ 81.9 & 2.50 \\
+& IC-QP & \textbf{4.64} / 1.81 / 12.19 & 0.42 $\pm$ 0.09 & 1.8 $\pm$ 1.6 & \textbf{1.94} \\
 \hline
-\multirow{5}{*}{Helix}& CLF-QP & 72.88 $\pm$ 15.87 & --$^{\ddagger}$ & 13.6 $\pm$ 1.8 & 0.75 \\
-& Soft ID-CLF-QP (ours) & \textbf{0.01 $\pm$ 0.01} & \textbf{1.56 $\pm$ 1.50} & \textbf{4.1 $\pm$ 6.8} & 3.05 \\
-& IC & 0.67 $\pm$ 0.75 & 4.95 $\pm$ 3.27 & 29.6 $\pm$ 27.6 & \textbf{2.91} \\
-& UIC & 93.49 $\pm$ 20.07 & --$^{\ddagger}$ & 5.1 $\pm$ 1.5 & 4.25 \\
-& IC-QP & 60.32 $\pm$ 21.29 & --$^{\ddagger}$ & 1711.1 $\pm$ 307.1 & 2.01 \\
+\multirow{5}{*}{Helix}& CLF-QP & 59.08 / 58.74 / 78.85$^{\ddagger}$ & 9.98 $\pm$ 0.00$^{\dagger}$ & 577.1 $\pm$ 47.1 & \textbf{0.96} \\
+& Soft ID-CLF-QP (ours) & \textbf{0.01} / 0.00 / 0.03 & 1.56 $\pm$ 1.50 & \textbf{4.1 $\pm$ 6.8} & 3.05 \\
+& IC & 0.67 / 0.37 / 1.97 & 4.95 $\pm$ 3.27 & 29.6 $\pm$ 27.6 & 2.91 \\
+& UIC & 93.49 / 95.80 / 123.77$^{\ddagger}$ & \textbf{0.63 $\pm$ 0.79} & 5.1 $\pm$ 1.5 & 4.25 \\
+& IC-QP & 60.32 / 59.12 / 90.48$^{\ddagger}$ & --$^{\dagger}$ & 1711.1 $\pm$ 307.1 & 2.01 \\
 \hline
-\multirow{5}{*}{SpiRob}& CLF-QP & 141.92 $\pm$ 78.50 & --$^{\ddagger}$ & 2404.2 $\pm$ 1931.8 & 0.62 \\
-& Soft ID-CLF-QP (ours) & \textbf{0.33 $\pm$ 0.06} & \textbf{0.73 $\pm$ 0.24} & \textbf{2.8 $\pm$ 0.5} & 1.35 \\
-& IC & 25.93 $\pm$ 11.46 & 1.19 $\pm$ 0.00$^{\dagger}$ & 2049.6 $\pm$ 1076.4 & \textbf{1.02} \\
-& UIC & 89.68 $\pm$ 36.42 & --$^{\ddagger}$ & 284.2 $\pm$ 567.7 & 1.34 \\
-& IC-QP & 130.18 $\pm$ 76.14 & --$^{\ddagger}$ & 72.0 $\pm$ 111.8 & 0.61 \\
+\multirow{5}{*}{SpiRob}& CLF-QP & 141.92 / 170.89 / 230.97$^{\ddagger}$ & 4.01 $\pm$ 3.98 & 2404.2 $\pm$ 1931.8 & 0.62 \\
+& Soft ID-CLF-QP (ours) & \textbf{0.33} / 0.32 / 0.43 & \textbf{0.73 $\pm$ 0.24} & \textbf{2.8 $\pm$ 0.5} & 1.35 \\
+& IC & 25.93 / 24.47 / 40.16 & 1.19 $\pm$ 0.00$^{\dagger}$ & 2049.6 $\pm$ 1076.4 & 1.02 \\
+& UIC & 89.68 / 92.11 / 142.20$^{\ddagger}$ & 1.25 $\pm$ 2.16$^{\dagger}$ & 284.2 $\pm$ 567.7 & 1.34 \\
+& IC-QP & 130.18 / 150.80 / 216.60$^{\ddagger}$ & 7.71 $\pm$ 0.26$^{\dagger}$ & 72.0 $\pm$ 111.8 & \textbf{0.61} \\
 \hline
 \end{tabular}}
 \end{table}

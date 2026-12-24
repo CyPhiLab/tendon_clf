@@ -50,7 +50,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(REPO))
-from controllers import (CLFQPController, IDCLFQPController, ImpedanceController,  # noqa: E402
+from controllers import (CLFQPController, CLFQPUController, IDCLFQPController, ImpedanceController,  # noqa: E402
                          ImpedanceQPController, UOSCController)
 from robot import Robot  # noqa: E402
 
@@ -61,6 +61,9 @@ CONTROLLERS = {
     'uic': (UOSCController, 'uosc'),
     'icqp': (ImpedanceQPController, 'impedance_QP'),
     'clfqp': (CLFQPController, 'clf_qp'),
+    # CLF-QP solved over u (controllers/clf_qp_u.py): the paper's CLF-QP baseline here; over mu it is infeasible
+    # at nearly every step with pull-only cables and applies zero input.
+    'clfqp-u': (CLFQPUController, 'clf_qp'),
     'id-clf-qp': (IDCLFQPController, 'id_clf_qp'),
 }
 NAMES = tuple(CONTROLLERS)

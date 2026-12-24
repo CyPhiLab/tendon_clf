@@ -1,6 +1,6 @@
 \begin{table}[t]
 \centering
-\caption{Sequential set-point tracking performance across three robot platforms, per set point (first 10\,s hold at each point). Steady-state (SS) values are averaged over the last 2\,s of the hold. A set point is converged when its SS error is at most 20\,mm and the error drifts by less than 1\,mm/s over the window (slope of a line fit to $\|e\|$); otherwise it is marked Failed. SS wobble is the peak-to-peak $\|e\|$ over the window. Bold values indicate the best performance among converged controllers for each platform and set point.}
+\caption{Sequential set-point tracking across three robot platforms, per set point (first 10\,s hold at each point). Steady-state (SS) values are averaged over the last 2\,s of the hold. SS error: tip distance from the target; on the MyoHand, the mean over the five fingertips. SS wobble: peak-to-peak error over the window. $^{\dagger}$Error still drifting (more than 1\,mm/s, slope of a line fit). Bold: best per platform and set point.}
 \label{tab:combined_benchmark}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
@@ -11,23 +11,23 @@
 \cmidrule(lr){3-7} \cmidrule(lr){8-12}
 \textbf{Robot} & \textbf{Controller} & P1 & P2 & P3 & P4 & P1$'$ & P1 & P2 & P3 & P4 & P1$'$ \\
 \midrule
-\multirow{5}{*}{MyoHand} & CLF-QP & \multicolumn{10}{c}{Failed} \\
- & Soft ID-CLF-QP (ours) & 0.10 & \textbf{$<$0.01} & \textbf{0.01} & 0.30 & \textbf{$<$0.01} & 0.06 & \textbf{0.01} & \textbf{$<$0.01} & \textbf{0.32} & \textbf{$<$0.01} \\
- & IC & \multicolumn{10}{c}{Failed} \\
- & UIC & \multicolumn{10}{c}{Failed} \\
- & IC-QP & \textbf{0.05} & 0.04 & 0.33 & \textbf{0.24} & 0.02 & \textbf{0.03} & 0.04 & 0.33 & 0.43 & 0.01 \\
+\multirow{5}{*}{MyoHand} & CLF-QP & 0.38 & \textbf{1.81} & \textbf{9.20} & 12.11 & 0.38 & \textbf{$<$0.01} & \textbf{0.09} & \textbf{$<$0.01} & 0.26 & \textbf{$<$0.01} \\
+ & Soft ID-CLF-QP (ours) & 0.12 & 2.42 & 9.21 & \textbf{11.97} & 0.14 & 0.21 & \textbf{0.09} & \textbf{$<$0.01} & 0.28 & 0.02 \\
+ & IC & 78.40 & 92.47 & 59.59 & 70.31 & 74.61 & 0.32 & 1.65 & \textbf{$<$0.01} & \textbf{0.06} & \textbf{$<$0.01} \\
+ & UIC & 78.40 & 92.47 & 59.59 & 70.31 & 74.61 & 0.32 & 1.65 & \textbf{$<$0.01} & \textbf{0.06} & \textbf{$<$0.01} \\
+ & IC-QP & \textbf{$<$0.01} & \textbf{1.81} & 9.21 & 12.19 & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{0.09} & \textbf{$<$0.01} & 0.24 & \textbf{$<$0.01} \\
 \midrule
-\multirow{5}{*}{Helix} & CLF-QP & \multicolumn{10}{c}{Failed} \\
+\multirow{5}{*}{Helix} & CLF-QP & 57.07$^{\dagger}$ & 78.85$^{\dagger}$ & 58.74 & 39.86$^{\dagger}$ & 60.88$^{\dagger}$ & 21.90 & 33.93 & 15.93 & 29.73 & 28.47 \\
  & Soft ID-CLF-QP (ours) & \textbf{$<$0.01} & 0.03 & \textbf{$<$0.01} & \textbf{$<$0.01} & 0.01 & \textbf{$<$0.01} & 0.07 & \textbf{$<$0.01} & \textbf{$<$0.01} & \textbf{0.01} \\
- & IC & Failed & \textbf{$<$0.01} & Failed & 0.37 & \textbf{$<$0.01} & Failed & \textbf{$<$0.01} & Failed & 2.58 & \textbf{0.01} \\
- & UIC & \multicolumn{10}{c}{Failed} \\
- & IC-QP & \multicolumn{10}{c}{Failed} \\
+ & IC & 1.00$^{\dagger}$ & \textbf{$<$0.01} & 1.97$^{\dagger}$ & 0.37 & \textbf{$<$0.01} & 6.56 & \textbf{$<$0.01} & 4.32 & 2.58 & \textbf{0.01} \\
+ & UIC & 95.80 & 61.57 & 87.10 & 123.77 & 99.20 & 0.47 & 0.55 & 0.17 & 0.59 & 0.68 \\
+ & IC-QP & 73.06$^{\dagger}$ & 26.75$^{\dagger}$ & 52.16$^{\dagger}$ & 90.48$^{\dagger}$ & 59.12$^{\dagger}$ & 77.23 & 88.40 & 154.60 & 147.21 & 101.11 \\
 \midrule
-\multirow{5}{*}{SpiRob} & CLF-QP & \multicolumn{10}{c}{Failed} \\
- & Soft ID-CLF-QP (ours) & \textbf{0.32} & \textbf{0.35} & \textbf{0.25} & \textbf{0.43} & \textbf{0.32} & \textbf{0.30} & \textbf{0.37} & 0.35 & \textbf{0.42} & \textbf{0.30} \\
- & IC & Failed & Failed & 9.93 & Failed & 17.75 & Failed & Failed & \textbf{$<$0.01} & Failed & 49.76 \\
- & UIC & \multicolumn{10}{c}{Failed} \\
- & IC-QP & 10.44 & Failed & Failed & Failed & Failed & 19.42 & Failed & Failed & Failed & Failed \\
+\multirow{5}{*}{SpiRob} & CLF-QP & 25.09 & 76.56 & 170.89 & 206.10 & 230.97 & 1.56 & 1.26 & 8.46 & 7.39 & 9.86 \\
+ & Soft ID-CLF-QP (ours) & \textbf{0.32} & \textbf{0.35} & \textbf{0.25} & \textbf{0.43} & \textbf{0.32} & \textbf{0.30} & 0.37 & 0.35 & 0.42 & 0.30 \\
+ & IC & 24.47$^{\dagger}$ & 37.31$^{\dagger}$ & 9.93 & 40.16$^{\dagger}$ & 17.75 & 69.26 & 97.02 & \textbf{$<$0.01} & 98.64 & 49.76 \\
+ & UIC & 40.79$^{\dagger}$ & 59.63 & 113.64 & 142.20 & 92.11 & 51.73 & \textbf{0.32} & 0.10 & \textbf{0.04} & \textbf{0.03} \\
+ & IC-QP & 10.44 & 78.77$^{\dagger}$ & 150.80$^{\dagger}$ & 194.28$^{\dagger}$ & 216.60$^{\dagger}$ & 19.42 & 7.00 & 9.27 & 12.11 & 8.33 \\
 \bottomrule
 \end{tabular}}
 \end{table}
