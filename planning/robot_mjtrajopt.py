@@ -31,7 +31,7 @@ START_SETTLE = {'helix': 5.0}
 # Robots evaluated through their demo loops (helix9/demo.py, myohand/demo.py; tools/sequence_demo_robots.py), as in the
 # paper's set-point results: the plant is the demo's (its XML and passive settings) and the start state is the demo's
 # settled start (zero input for 15 s on helix9, 5 s on the MyoHand). track_plan.py tracks their plans in the same loops.
-DEMO_ROBOTS = ('helix9', 'myohand')
+DEMO_ROBOTS = ('helix9', 'myohand', 'myohand5')
 TIP = 'tip_pos'      # sensor name of the tracked site's world position
 # Model arrays robot.Robot may edit after compiling (see Robot.__init__ / initialize_simulation_state).
 COPIED = ('jnt_stiffness', 'dof_damping', 'body_pos', 'body_quat', 'actuator_gear', 'actuator_ctrlrange',

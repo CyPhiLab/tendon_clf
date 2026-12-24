@@ -37,10 +37,20 @@ SCHEMES = {'clf_qp': 'clfqp', 'id_clf_qp': 'id-clf-qp', 'impedance': 'ic', 'uosc
 # MyoHand's IC-QP was tuned with the implicit mass, since removed from the repo.
 TUNED = {
     'helix9': {'impedance': dict(Kp=20, kd=1.4), 'uosc': dict(Kp=5, kd=0.5),
-               'impedance_QP': dict(Kp=600, w=50, lq=0.02, lu=1.5), 'clf_qp': dict(Kp=300, e=0.4)},
+               'impedance_QP': dict(Kp=600, w=50, lq=0.02, lu=1.5),
+               # CLF-QP over u, from the same helix9 sweep (~/scratch/tendon_clf/tune/final_cfg.txt clfqpu-tuned); the
+               # form over mu had Kp 300, e 0.4.
+               'clf_qp': dict(Kp=300, e=0.04, w=5000)},
     'myohand': {'impedance': dict(Kp=400, kd=3), 'uosc': dict(Kp=400, kd=3),
                 'impedance_QP': dict(Kp=100, w=500, lq=0.02, lu=2), 'clf_qp': dict(Kp=100, e=0.5)},
+    # Five-fingertip MyoHand: picks of the five-tip sweep (~/scratch/tendon_clf/myohand/RESULTS.md, 2026-12-18; final
+    # table ~/runs/tendon_clf/20261218-152320-myohand5-tune-final), 16 tuning cases of 48. clf_qp is CLF-QP over u.
+    'myohand5': {'impedance': dict(Kp=3200, kd=3), 'uosc': dict(Kp=3200, kd=3),
+                 'impedance_QP': dict(Kp=400, w=5000, lq=0.02, lu=2), 'clf_qp': dict(Kp=800, e=8, w=20000)},
 }
+# Robots whose CLF-QP baseline is solved over u (controllers/clf_qp_u.py): the form over mu is infeasible at nearly
+# every step on these over-actuated, pull-only robots and applies zero input.
+CLF_QP_OVER_U = ('myohand5', 'helix9')
 ATTR = dict(w='reg_task_acc', lq='reg_qdd', lu='reg_u', e='e')
 
 
@@ -55,6 +65,13 @@ def _module(name, path):
     return sys.modules[name]
 
 
+def demo_name(robot, control):
+    """The demo loop's controller name for a control scheme (results/ folder name) on this robot."""
+    if control == 'clf_qp' and robot in CLF_QP_OVER_U:
+        return 'clfqp-u'
+    return SCHEMES[control]
+
+
 def make(robot):
     with contextlib.redirect_stdout(io.StringIO()):
         if robot == 'helix9':
@@ -62,9 +79,9 @@ def make(robot):
             hx = demo.Helix(dict(demo.DEFAULT_ROBOT))
             hx.settle()
             return hx, (lambda name: hx.step(name)), (lambda: hx.fails)
-        if robot == 'myohand':
+        if robot in ('myohand', 'myohand5'):
             demo = _module('myohand_demo', ROOT / 'myohand' / 'demo.py')
-            hx = demo.Hand()
+            hx = demo.Hand() if robot == 'myohand' else demo.Hand5()
             hx.settle()
             return hx, (lambda name: hx.step(name)), (lambda: hx.fails)
     raise ValueError(robot)
@@ -84,7 +101,7 @@ def simulate(robot, control, overrides=None, qpos_every=None):
     """One sequence run. Returns (t, x, xd, qvel, mean controller ms, qp failures, error or None).
     With qpos_every (s), simulate.qpos holds (time, qpos) samples at that interval (for renders)."""
     hx, step, fails = make(robot)
-    name = SCHEMES[control]
+    name = demo_name(robot, control)
     r = hx.robots[name]
     if control in TUNED.get(robot, {}):
         apply_tuned(r, TUNED[robot][control])
@@ -116,13 +133,14 @@ def simulate(robot, control, overrides=None, qpos_every=None):
             err = f'{type(exc).__name__} at t = {t:.3f} s: {exc}'
             break
         x = hx.tip()
-        if not np.all(np.isfinite(x)) or np.linalg.norm(x - xd) > 2.0:
+        if not np.all(np.isfinite(x)) or np.linalg.norm(x - np.ravel(xd)) > 2.0:
             err = f'diverged at t = {t:.3f} s'
             break
         if q_every and k % q_every == 0:
             QP.append((t, hx.d.qpos.copy()))
         if k % every == 0:
-            T.append(t); X.append(x); XD.append(np.array(xd, float)); QV.append(hx.d.qvel.copy())
+            T.append(t); X.append(x); XD.append(np.ravel(xd).astype(float)); QV.append(hx.d.qvel.copy())
+            # (myohand5: x and xd are the 15 stacked tip coordinates)
             v = hx.info.get('V')
             VV.append(np.nan if v is None else float(v))
     simulate.V = np.array(VV)
@@ -177,7 +195,7 @@ def write_ablation(robot, variant):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--robots', nargs='+', default=['helix9', 'myohand'], choices=['helix9', 'myohand'])
+    ap.add_argument('--robots', nargs='+', default=['helix9', 'myohand5'], choices=['helix9', 'myohand', 'myohand5'])
     ap.add_argument('--controllers', nargs='*', default=[])
     ap.add_argument('--variants', nargs='*', default=[])
     ap.add_argument('--jobs', type=int, default=8)

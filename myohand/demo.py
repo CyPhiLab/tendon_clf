@@ -44,17 +44,22 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(REPO))
-from controllers import (CLFQPController, IDCLFQPController, ImpedanceController,  # noqa: E402
+from controllers import (CLFQPController, CLFQPUController, IDCLFQPController, ImpedanceController,  # noqa: E402
                          ImpedanceQPController, UOSCController)
 from robot import Robot  # noqa: E402
 
 XML = REPO / 'mujoco_models' / 'myohand' / 'myohand_control.xml'
+XML5 = REPO / 'mujoco_models' / 'myohand' / 'myohand5_control.xml'
+TIPS5 = ('THtip', 'IFtip', 'MFtip', 'RFtip', 'LFtip')     # Robot('myohand5')'s task sites, in its task order
 # name -> (controller class, Robot control_scheme, extra robot attributes)
 CONTROLLERS = {
     'ic': (ImpedanceController, 'impedance', {}),
     'uic': (UOSCController, 'uosc', {}),
     'icqp': (ImpedanceQPController, 'impedance_QP', {}),
     'clfqp': (CLFQPController, 'clf_qp', {}),
+    # CLF-QP solved over u (controllers/clf_qp_u.py): the CLF-QP baseline on the five-tip hand, where the form over mu
+    # is infeasible at nearly every step and applies zero input.
+    'clfqp-u': (CLFQPUController, 'clf_qp', {}),
     'id-clf-qp': (IDCLFQPController, 'id_clf_qp', {}),
     'id-clf-qp+slack': (IDCLFQPController, 'id_clf_qp', {'act_slack': 300.0}),
 }
@@ -70,10 +75,12 @@ def _quiet(fn, *a, **kw):
 class Hand:
     """One simulated MyoHand shared by a Robot per controller (each with its control scheme's weights)."""
 
+    ROBOT, XML_PATH = 'myohand', XML
+
     def __init__(self, kp=None):
         self.robots = {}
         for name, (_, scheme, extra) in CONTROLLERS.items():
-            r = _quiet(Robot, 'myohand', scheme, model_path=XML)
+            r = _quiet(Robot, self.ROBOT, scheme, model_path=self.XML_PATH)
             if not self.robots:
                 self.m, self.d = r.model, r.data
             else:
@@ -84,13 +91,16 @@ class Hand:
                 r.Kp, r.Kd = float(kp), 2.0 * np.sqrt(kp)
             self.robots[name] = r
         self.controllers = {name: cls() for name, (cls, _, _) in CONTROLLERS.items()}
-        self.site = self.m.site('IFtip').id
-        self.mocap = self.m.body('target').mocapid[0]
+        self._init_sites()
         self.dt = self.m.opt.timestep
         self.kp = self.robots['id-clf-qp'].Kp
         self.fails = 0
         self.info = {}
         self._prev, self._last = None, None
+
+    def _init_sites(self):
+        self.site = self.m.site('IFtip').id
+        self.mocap = self.m.body('target').mocapid[0]
 
     def settle(self):
         mujoco.mj_resetData(self.m, self.d)
@@ -120,7 +130,7 @@ class Hand:
             self._prev, self._last = None, name
         mujoco.mj_forward(self.m, self.d)
         twist = self.target() - self.tip()
-        z = np.zeros(3)
+        z = np.zeros(twist.size)
         t0 = time.perf_counter()
         with contextlib.redirect_stdout(io.StringIO()) as out:
             res = self.controllers[name](self.robots[name], z, z, twist, self._prev)
@@ -130,6 +140,44 @@ class Hand:
                      'V': getattr(res, 'lyapunov_value', None)}
         self._prev = res.previous_solution
         mujoco.mj_step(self.m, self.d)
+
+
+class Hand5(Hand):
+    """The five-fingertip MyoHand, Robot('myohand5'): the task is the 15 stacked fingertip positions (thumb, index,
+    middle, ring, little) and each tip has its own mocap target. tip(), target() and jac() are stacked (15,) / (15, nv);
+    mocap holds the five target ids, so mocap_pos[mocap] = (5, 3) targets. Same loop and settle as Hand."""
+    ROBOT, XML_PATH = 'myohand5', XML5
+
+    def _init_sites(self):
+        self.sites = np.array([self.m.site(n).id for n in TIPS5])
+        self.site = self.sites                       # render code indexes site_xpos[site] -> (5, 3)
+        self.mocap = np.array([self.m.body(f'target_{n}').mocapid[0] for n in TIPS5])
+
+    def tip(self):
+        return self.d.site_xpos[self.sites].ravel().copy()
+
+    def target(self):
+        return self.d.mocap_pos[self.mocap].ravel().copy()
+
+    def jac(self):
+        jp = np.zeros((3, self.m.nv))
+        rows = []
+        for sid in self.sites:
+            mujoco.mj_jacSite(self.m, self.d, jp, None, sid)
+            rows.append(jp.copy())
+        return np.vstack(rows)
+
+    def settle(self):
+        mujoco.mj_resetData(self.m, self.d)
+        self.d.ctrl[:] = 0.0
+        for _ in range(round(SETTLE_S / self.dt)):
+            mujoco.mj_step(self.m, self.d)
+        self.d.qvel[:] = 0.0
+        self.d.time = 0.0
+        mujoco.mj_forward(self.m, self.d)
+        self.d.mocap_pos[self.mocap] = self.d.site_xpos[self.sites]
+        self.start_tip = self.tip()
+        self._prev, self._last = None, None
 
 
 class RunLog:

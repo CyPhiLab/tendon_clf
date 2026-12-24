@@ -3,7 +3,7 @@ results/planning/<robot>/. Each has paths/{tuning,heldout}/, plans/{tuning,heldo
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ROBOTS = ('spirob_horz', 'tendon', 'helix', 'myofinger', 'helix9', 'myohand')
+ROBOTS = ('spirob_horz', 'tendon', 'helix', 'myofinger', 'helix9', 'myohand', 'myohand5')
 
 
 def robot_dir(robot='spirob_horz'):

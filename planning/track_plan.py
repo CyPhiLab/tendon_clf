@@ -116,15 +116,16 @@ def _variant_tokens(r, variant):
             r.act_slack = float(tok[8:])
 
 
-def demo_trial(variant, mode, plan_path, out, save_trace, robot, attrs, abort):
-    """One tracking run in the robot's demo loop (helix9/demo.py, myohand/demo.py). Same scoring as trial()."""
+def demo_trial(variant, mode, plan_path, out, save_trace, robot, attrs, abort, on_step=None):
+    """One tracking run in the robot's demo loop (helix9/demo.py, myohand/demo.py). Same scoring as trial().
+    on_step(hx, k, xd): called after every control step (before mj_step), e.g. to record states for a render."""
     import mujoco
     sys.path.insert(0, str(ROOT / 'tools'))
     import sequence_demo_robots as sdr
     scheme, beta, kp_s, kd_s = parse_variant(variant, robot)
     with contextlib.redirect_stdout(io.StringIO()):
         hx, _, _ = sdr.make(robot)            # settled at the demo's start = the plan's first state
-    name = sdr.SCHEMES[scheme]
+    name = sdr.demo_name(robot, scheme)      # CLF-QP over u on helix9 and myohand5
     r, ctrl = hx.robots[name], hx.controllers[name]
     if scheme == 'id_clf_qp':
         kd0 = r.Kd / (2 * np.sqrt(r.Kp))
@@ -146,7 +147,9 @@ def demo_trial(variant, mode, plan_path, out, save_trace, robot, attrs, abort):
 
     P = np.load(plan_path)
     pt, Tend = P['t'], float(P['t'][-1])
-    interp = lambda key, s: np.array([np.interp(s, pt, P[key][:, j]) for j in range(3)])  # noqa: E731
+    ncol = P['x_plan'].shape[1]              # 3, or 15 on myohand5 (five stacked tips)
+    interp = lambda key, s: np.array([np.interp(s, pt, P[key][:, j]) for j in range(ncol)])  # noqa: E731
+    from planning.metrics import tip_dist
     m, d = hx.m, hx.d
     q_plan0 = P['qpos'][0]
     if q_plan0.shape == d.qpos.shape and np.abs(q_plan0 - d.qpos).max() > 1e-9:
@@ -156,22 +159,23 @@ def demo_trial(variant, mode, plan_path, out, save_trace, robot, attrs, abort):
     every = max(1, int(round(0.002 / dt)))     # trace at 500 Hz
     T, X = [], []
     prev, stop, far_since, nfail = None, '', None, 0
-    zero = np.zeros(3)
+    zero = np.zeros(ncol)
+    mshape = d.mocap_pos[hx.mocap].shape
     for k in range(n + 1):
         s_ = k * dt
         xd = interp('x_plan', s_)
         vd, ad = (interp('v_plan', s_), interp('a_plan', s_)) if mode == 'track' else (zero, zero)
-        d.mocap_pos[hx.mocap] = xd
+        d.mocap_pos[hx.mocap] = xd.reshape(mshape)
         mujoco.mj_forward(m, d)
-        x = d.site_xpos[hx.site].copy()
+        x = d.site_xpos[hx.site].ravel().copy()
         if k % every == 0:
             T.append(s_)
             X.append(x)
-        if not np.all(np.isfinite(x)) or np.linalg.norm(x - xd) > 2.0:
+        if not np.all(np.isfinite(x)) or tip_dist(x, xd) > 2.0:
             stop = f'diverged at {s_:.1f} s'
             break
         if abort is not None:
-            if np.linalg.norm(x - xd) > abort[0]:
+            if tip_dist(x, xd) > abort[0]:
                 far_since = s_ if far_since is None else far_since
                 if s_ - far_since > abort[1]:
                     stop = f'aborted at {s_:.1f} s: more than {1e3 * abort[0]:.0f} mm off for {abort[1]:g} s'
@@ -189,6 +193,8 @@ def demo_trial(variant, mode, plan_path, out, save_trace, robot, attrs, abort):
         out_txt = buf.getvalue()
         nfail += int('failed' in out_txt or 'DAQP' in out_txt)
         prev = res.previous_solution
+        if on_step is not None:
+            on_step(hx, k, xd)
         mujoco.mj_step(m, d)
     t, x = np.array(T), np.array(X)
     if save_trace:
@@ -285,7 +291,9 @@ def trial(args):
 
     P = np.load(plan_path)
     pt, Tend = P['t'], float(P['t'][-1])
-    interp = lambda key, s: np.array([np.interp(s, pt, P[key][:, j]) for j in range(3)])  # noqa: E731
+    ncol = P['x_plan'].shape[1]              # 3, or 15 on myohand5 (five stacked tips)
+    interp = lambda key, s: np.array([np.interp(s, pt, P[key][:, j]) for j in range(ncol)])  # noqa: E731
+    from planning.metrics import tip_dist
     first = {}
 
     far = {'since': None}

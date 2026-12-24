@@ -39,6 +39,8 @@ PATH = np.array([0.25, 0.25, 0.25, 0.9], np.float32)
 # camera per robot: lookat, distance, azimuth, elevation
 CAMS = {
     'myohand': dict(lookat=[-0.17, -0.50, 1.43], distance=0.42, azimuth=-40, elevation=-35),
+    # five-fingertip hand: centred on its four set-point postures' tips (lower than the index-tip loop above)
+    'myohand5': dict(lookat=[-0.17, -0.54, 1.38], distance=0.44, azimuth=-55, elevation=-30),
     # hangs from z 0.70 to 0.26; the set-point loop's plane has normal ~(-0.6, 0, 0.8). Seen from below (face-on at
     # az 180, el +53) so the body does not hide the tip and the target.
     'helix9': dict(lookat=[0.0, 0.0, 0.45], distance=1.0, azimuth=180, elevation=35),
@@ -46,7 +48,9 @@ CAMS = {
 }
 # Fig. 1 views where they differ from CAMS: the helix from above, showing its mount and segment stack
 FIG1_CAMS = {'helix9': dict(lookat=[0.0, 0.0, 0.45], distance=1.0, azimuth=0, elevation=-40)}
-LABELS = {'myohand': 'MyoHand', 'helix9': 'Helix', 'spirob_horz': 'SpiRob'}
+# The paper's MyoHand is the five-fingertip hand (myohand5, 2026-12-23).
+LABELS = {'myohand5': 'MyoHand', 'helix9': 'Helix', 'spirob_horz': 'SpiRob'}
+DEMO = ('myohand5', 'helix9')     # robots posed by tools/sequence_demo_robots.py's loop
 ROBOTS = list(LABELS)
 
 
@@ -98,7 +102,7 @@ class Scene:
             b = model.geom_bodyid[g]
             if model.geom_type[g] == mujoco.mjtGeom.mjGEOM_PLANE or model.body_mocapid[b] >= 0:
                 model.geom_rgba[g, 3] = 0.0
-        if robot == 'myohand':           # 39 muscle paths: thin and faded so the hand stays readable
+        if robot in ('myohand', 'myohand5'):   # 39 muscle paths: thin and faded so the hand stays readable
             model.tendon_width[:] = 0.3 * model.tendon_width
             model.tendon_rgba[:, 3] = 0.35
         self.r = mujoco.Renderer(model, H, W)
@@ -192,9 +196,12 @@ def snapshots(model, poses, site, robot):
         q = min(poses, key=lambda p: abs(p[0] - tt))[1]
         sc.d.qpos[:] = q
         mujoco.mj_forward(sc.m, sc.d)
-        tip = sc.d.site_xpos[site].copy()
-        size = 0.012 if robot != 'myohand' else 0.006
-        ex = loop_lines(tg) + [('sphere', tg[k], size, RED), ('sphere', tip, size * 0.6, GREEN)]
+        tips = sc.d.site_xpos[site].reshape(-1, 3)           # myohand5: the five fingertips
+        goals = np.reshape(tg[k], (-1, 3))
+        size = 0.006 if robot.startswith('myohand') else 0.012
+        # a dotted loop through the set points for single-point robots; myohand5's set points are whole-hand postures
+        ex = (loop_lines(tg) if np.ndim(tg) == 2 else []) + [('sphere', g, size, RED) for g in goals] \
+            + [('sphere', p, size * 0.6, GREEN) for p in tips]
         ims.append(sc.image(q, ex))
     return ims, sc
 
@@ -234,7 +241,7 @@ def main():
         from robot import Robot
         data = {}
         with contextlib.redirect_stdout(io.StringIO()):
-            for robot in ('myohand', 'helix9'):
+            for robot in DEMO:
                 hx = sdr.make(robot)[0]
                 data[robot] = (hx.m, poses[robot][0], hx.site)
             r = Robot('spirob_horz', 'id_clf_qp')
@@ -242,7 +249,7 @@ def main():
         print('poses from cache', flush=True)
     else:
         data = {}
-        for robot in ('myohand', 'helix9'):
+        for robot in DEMO:
             data[robot] = demo_poses(robot)
             print(f'{robot}: {len(data[robot][1])} poses', flush=True)
         data['spirob_horz'] = spirob_sequence_poses()
