@@ -1,20 +1,20 @@
 \begin{table}[t]
 \centering
-\caption{Ablation of Soft ID-CLF-QP on SpiRob trajectory tracking: distance from the plan (mm) with one ingredient changed; all other weights as in Table~\ref{tab:params}. No run diverged.}
+\caption{Ablation of Soft ID-CLF-QP on trajectory tracking: distance from the reference (mm), mean / median / worst over all references (as Table~\ref{tab:tracking}), with one ingredient changed; all other weights as in Table~\ref{tab:params}. --: the variant does not change the controller on this robot (the MyoHand has a muscle on every joint and $\beta=0$). $w_3>0$ restores the earlier tuned input penalty (SpiRob 1.5, Helix 0.2, MyoHand 1.5). Helix and MyoHand runs more than 25\,cm off for 1\,s are stopped and scored at 25\,cm.}
 \label{tab:tracking_ablation}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lcccccc}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
 \toprule
- & \multicolumn{3}{c}{All 30 plans} & \multicolumn{3}{c}{Held-out 16 plans} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7}
-\textbf{Controller} & Mean & Median & Worst & Mean & Median & Worst \\
+\textbf{Variant} & \textbf{SpiRob} (30) & \textbf{Helix} (15) & \textbf{MyoHand} (15) \\
 \midrule
-\textbf{Soft ID-CLF-QP (ours)} & \textbf{11.5} & \textbf{7.3} & 44.7 & \textbf{9.7} & \textbf{8.6} & \textbf{23.8} \\
-Hard unactuated dynamics (full ID) & 33.0 & 22.8 & 104.1 & 27.5 & 22.0 & 67.5 \\
-No CLF constraint & 152.0 & 149.3 & 249.1 & 163.1 & 174.2 & 247.0 \\
-No kinetic energy in the CLF ($\beta=0$) & 24.1 & 15.0 & 100.6 & 19.2 & 15.0 & 84.1 \\
-$\beta=200$ (instead of 50) & 19.4 & 14.8 & 58.2 & 18.4 & 15.4 & 33.7 \\
-With input penalty ($w_3=1.5$) & 12.2 & 7.8 & \textbf{44.6} & 10.8 & 9.5 & 27.2 \\
+\textbf{Soft ID-CLF-QP (ours)} & 11.5 / 7.3 / 44.7 & 1.7 / 1.6 / 3.1 & 8.6 / 9.1 / 19.1 \\
+\midrule
+Hard unactuated dynamics (full ID) & 33.0 / 22.8 / 104.1 & 45.0 / 38.2 / 104.6 & -- \\
+No CLF constraint & 152.0 / 149.3 / 249.1 & 2.3 / 1.4 / 15.3 & 8.3 / 9.1 / 18.9 \\
+No kinetic energy in the CLF ($\beta=0$) & 24.1 / 15.0 / 100.6 & 1.7 / 0.7 / 8.6 & -- \\
+$\beta=200$ (instead of 50) & 19.4 / 14.8 / 58.2 & -- & -- \\
+With input penalty ($w_3>0$) & 12.2 / 7.8 / 44.6 & 2.0 / 1.9 / 2.8 & 8.7 / 9.0 / 19.0 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}

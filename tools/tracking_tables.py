@@ -25,7 +25,7 @@ ROWS = [('CLF-QP tuned', 'CLF-QP'), ('ID-CLF-QP', r'\textbf{Soft ID-CLF-QP (ours
         ('UIC tuned', 'UIC'), ('IC-QP tuned', 'IC-QP'), ('MJPC tracker', r'MPC$^{*}$')]
 ABL_ROWS = [('ours', r'\textbf{Soft ID-CLF-QP (ours)}'), ('full-id', 'Hard unactuated dynamics (full ID)'),
             ('no-clf', 'No CLF constraint'), ('beta0', r'No kinetic energy in the CLF ($\beta=0$)'),
-            ('beta200', r'$\beta=200$ (instead of 50)'), ('with-u', r'With input penalty ($w_3=1.5$)')]
+            ('beta200', r'$\beta=200$ (instead of 50)'), ('with-u', r'With input penalty ($w_3>0$)')]
 
 
 def tracking_rows():
@@ -134,24 +134,22 @@ def combined_table(spirob_rows, path):
              r'itself makes open loop through reachable postures, so the five tip paths are reachable together. Helix '
              r'and MyoHand: 15 references, 7 for tuning; baseline gains the best of a 15-point grid around their '
              r'set-point gains ($K_p\times\{0.25,\dots,4\}$, $K_d\times\{0.5,1,2\}$); CLF-QP solved over the inputs. '
-             r'Held-out references were never used to choose gains; ours uses Table~\ref{tab:params} throughout. '
+             r'Ours uses Table~\ref{tab:params} throughout. '
              r'On two held-out MyoHand references every QP controller is off by the same amount over the same stretch. '
              r'$^{*}$MJPC as a tracker: not real time (about 0.15$\times$), perfect model, 0.5\,s preview.}',
              r'\label{tab:tracking}', r'\setlength{\tabcolsep}{4pt}', r'\resizebox{\linewidth}{!}{%',
-             r'\begin{tabular}{llcccccc}', r'\toprule',
-             r' & & \multicolumn{3}{c}{All references} & \multicolumn{3}{c}{Held out} \\',
-             r'\cmidrule(lr){3-5} \cmidrule(lr){6-8}',
-             r'\textbf{Robot} & \textbf{Controller} & Mean & Median & Worst & Mean & Median & Worst \\']
+             r'\begin{tabular}{llccc}', r'\toprule',
+             r'\textbf{Robot} & \textbf{Controller} & Mean & Median & Worst \\']
     for lab, rows, spec, n_all, n_held in blocks:
-        groups = [lambda r: True, lambda r: r['set'] == 'heldout']
+        groups = [lambda r: True]                 # every reference (tuning and held out)
         st = {v: [stats(rows, v, g) for g in groups] for v, _ in spec}
         real = [v for v, _ in spec if v != 'MJPC tracker' and all(st[v])]
-        best = [tuple(min(st[v][gi][i] for v in real) for i in range(3)) for gi in range(2)]
+        best = [tuple(min(st[v][gi][i] for v in real) for i in range(3)) for gi in range(len(groups))]
         lines.append(r'\midrule')
         for i, (v, name) in enumerate(spec):
-            first = rf'\multirow{{{len(spec)}}}{{*}}{{\shortstack{{{lab}\\({n_all}/{n_held})}}}}' if i == 0 else ''
+            first = rf'\multirow{{{len(spec)}}}{{*}}{{\shortstack{{{lab}\\({n_all})}}}}' if i == 0 else ''
             c = []
-            for gi in range(2):
+            for gi in range(len(groups)):
                 s_ = st[v][gi]
                 c += cells(s_, None if v == 'MJPC tracker' else best[gi]) if s_ else ['--'] * 3
             lines.append(f'{first} & {name} & ' + ' & '.join(c) + r' \\')
@@ -164,18 +162,53 @@ def combined_table(spirob_rows, path):
         print(f'  {lab} tuned baselines: {pk}')
 
 
+# Variants that do not change ours on a robot ('--'): the MyoHand has a muscle on every joint (no unactuated rows) and
+# beta = 0 already; beta200 is SpiRob's previous default.
+ABL_NA = {'Helix': {'beta200'}, 'MyoHand': {'full-id', 'beta0', 'beta200'}}
+
+
+def ablation_table(path):
+    """Tracking ablation: one column group per robot, mean / median / worst over all references."""
+    robots = [('SpiRob', ABL)] + [(lab, ROOT / 'results' / 'planning' / r / 'ablation' / 'results.jsonl') for r, lab in DEMO]
+    robots = [(lab, f) for lab, f in robots if f.exists()]
+    data = {lab: [json.loads(l) for l in f.read_text().splitlines()] for lab, f in robots}
+    n = {lab: len({(r['set'], r['planner'], r['path']) for r in rows}) for lab, rows in data.items()}
+    lines = [r'\begin{table}[t]', r'\centering',
+             r'\caption{Ablation of Soft ID-CLF-QP on trajectory tracking: distance from the reference (mm), mean / median '
+             r'/ worst over all references (as Table~\ref{tab:tracking}), with one ingredient changed; all other weights '
+             r'as in Table~\ref{tab:params}. --: the variant does not change the controller on this robot (the MyoHand '
+             r'has a muscle on every joint and $\beta=0$). $w_3>0$ restores the earlier tuned input penalty (SpiRob '
+             r'1.5, Helix 0.2, MyoHand 1.5). Helix and MyoHand runs more than 25\,cm off for 1\,s are '
+             r'stopped and scored at 25\,cm.}',
+             r'\label{tab:tracking_ablation}', r'\setlength{\tabcolsep}{3pt}', r'\resizebox{\linewidth}{!}{%',
+             r'\begin{tabular}{l' + 'c' * len(robots) + '}', r'\toprule',
+             r'\textbf{Variant} & ' + ' & '.join(rf'\textbf{{{lab}}} ({n[lab]})' for lab, _ in robots) + r' \\',
+             r'\midrule']
+    for v, name in ABL_ROWS:
+        cells = []
+        for lab, _ in robots:
+            st = stats(data[lab], v, lambda r: True)
+            if v in ABL_NA.get(lab, ()) or st is None:
+                cells.append('--')
+            else:
+                cells.append(f'{st[0]:.1f} / {st[1]:.1f} / {st[2]:.1f}')
+            print(f'  {lab:8s} {v:10s} ' + ('--' if st is None or v in ABL_NA.get(lab, ()) else
+                                           f'{st[0]:6.1f} {st[1]:6.1f} {st[2]:6.1f} (n={st[3]})'))
+        lines.append(f'{name} & ' + ' & '.join(cells) + r' \\')
+        if v == 'ours':
+            lines.append(r'\midrule')
+    lines += [r'\bottomrule', r'\end{tabular}}', r'\end{table}']
+    path.write_text('\n'.join(lines) + '\n')
+    print(f'wrote {path}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     rows = tracking_rows()
     combined_table(rows, FIG / 'table_tracking.tex')
-    if ABL.exists():
-        arows = [json.loads(l) for l in ABL.read_text().splitlines()]
-        table(arows, ABL_ROWS,
-              r'Ablation of Soft ID-CLF-QP on SpiRob trajectory tracking: distance from the plan (mm) with one '
-              r'ingredient changed; all other weights as in Table~\ref{tab:params}. No run diverged.',
-              'tab:tracking_ablation', FIG / 'table_tracking_ablation.tex', False)
+    ablation_table(FIG / 'table_tracking_ablation.tex')
     if a.check:
         print('\npaper Table II check (15 mjtrajopt plans): mean median worst')
         for v, _ in ROWS:

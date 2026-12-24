@@ -4,7 +4,10 @@ Variants: ours (robot.py defaults, beta 50), no-clf (CLF row removed, robot.use_
 dynamics rows hard), beta0, beta200 (the previous default), no-u (input penalty w3 -> 1e-9). Same trial and metric as planning/track_plan.py (tracking
 mode). Writes OUT/results.jsonl, one line per plan x variant.
 
-Usage (repo root): uv run python -u planning/ablate.py [--out results/planning/ablation] [--paths wp3 ...] [--workers 8]
+helix9 and myohand5 (--robot): their 15 direct references (results/planning/<robot>/plans/*/direct), run in their demo
+loops like planning/benchmark.py (early stop 25 cm off for 1 s); written to results/planning/<robot>/ablation/.
+
+Usage (repo root): uv run python -u planning/ablate.py [--robot spirob_horz] [--out DIR] [--paths wp3 ...] [--workers 8]
 Then: uv run python tools/tracking_tables.py
 """
 import argparse
@@ -42,12 +45,17 @@ robot_mod.Robot.__init__ = _init
 
 
 def trial(args):
-    name, plan, out = args
+    name, plan, out, robot = args
     _FLAGS['use_clf'] = name != 'no-clf'
     _FLAGS['no_u'] = name == 'no-u'
     _FLAGS['with_u'] = name == 'with-u'
     utils.simulate_model = (lambda *a, **k: _SIM(*a, **dict(k, full_id=True))) if name == 'full-id' else _SIM
-    res = track_plan.trial((VARIANTS[name], 'track', str(plan), out, False, False))
+    from planning.robot_mjtrajopt import DEMO_ROBOTS
+    if robot in DEMO_ROBOTS:   # demo loop: full ID by the variant token; use_clf / with_u via the Robot hook above
+        v = 'ID-CLF-QP fullid' if name == 'full-id' else VARIANTS[name]
+        res = track_plan.trial((v, 'track', str(plan), out, False, False, robot, {}, (0.25, 1.0)))
+    else:
+        res = track_plan.trial((VARIANTS[name], 'track', str(plan), out, False, False))
     p = Path(plan)
     row = dict(variant=name, set=p.parts[-3], planner=p.parts[-2], path=p.stem,
                **{k: v for k, v in res.items() if isinstance(v, (int, float, str))})
@@ -58,15 +66,20 @@ def trial(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--out', default=str(ROOT / 'results' / 'planning' / 'ablation'))
+    ap.add_argument('--robot', default='spirob_horz')
+    ap.add_argument('--out', default=None, help='default: results/planning/ablation (SpiRob), else <robot dir>/ablation')
     ap.add_argument('--paths', nargs='*')
     ap.add_argument('--workers', type=int, default=8)
     ap.add_argument('--variants', nargs='*', default=list(VARIANTS), choices=list(VARIANTS))
     a = ap.parse_args()
+    from planning.layout import robot_dir
+    a.out = a.out or str(robot_dir(a.robot) / 'ablation')
     Path(a.out).mkdir(parents=True, exist_ok=True)
-    plans = sorted((ROOT / 'results' / 'planning' / 'plans').glob('*/*/*.npz'))
+    plans = sorted((robot_dir(a.robot) / 'plans').glob('*/*/*.npz'))
+    if a.robot != 'spirob_horz':
+        plans = [p for p in plans if p.parts[-2] == 'direct']
     plans = [p for p in plans if a.paths is None or p.stem in a.paths]
-    jobs = [(v, p, a.out) for p in plans for v in a.variants]
+    jobs = [(v, p, a.out, a.robot) for p in plans for v in a.variants]
     print(f'{len(plans)} plans x {len(a.variants)} variants -> {a.out}', flush=True)
     with get_context('fork').Pool(a.workers, maxtasksperchild=10) as pool:
         for i, r in enumerate(pool.imap_unordered(trial, jobs), 1):

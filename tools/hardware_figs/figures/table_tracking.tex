@@ -1,33 +1,31 @@
 \begin{table}[t]
 \centering
-\caption{Trajectory tracking: distance between the tip and the reference (mm), mean, median and worst over references of each reference\textquotesingle s mean; on the MyoHand, the mean over the five fingertips. SpiRob: 30 plans (15 desired paths, each planned by CEM trajectory optimization and by MJPC), baseline gains the best of a 12-point grid on the 14 tuning plans. Helix: smooth paths inside its reachable set (minimum-jerk waypoint legs, circle, figure-eight, line, the set points). MyoHand: motions the hand itself makes open loop through reachable postures, so the five tip paths are reachable together. Helix and MyoHand: 15 references, 7 for tuning; baseline gains the best of a 15-point grid around their set-point gains ($K_p\times\{0.25,\dots,4\}$, $K_d\times\{0.5,1,2\}$); CLF-QP solved over the inputs. Held-out references were never used to choose gains; ours uses Table~\ref{tab:params} throughout. On two held-out MyoHand references every QP controller is off by the same amount over the same stretch. $^{*}$MJPC as a tracker: not real time (about 0.15$\times$), perfect model, 0.5\,s preview.}
+\caption{Trajectory tracking: distance between the tip and the reference (mm), mean, median and worst over references of each reference\textquotesingle s mean; on the MyoHand, the mean over the five fingertips. SpiRob: 30 plans (15 desired paths, each planned by CEM trajectory optimization and by MJPC), baseline gains the best of a 12-point grid on the 14 tuning plans. Helix: smooth paths inside its reachable set (minimum-jerk waypoint legs, circle, figure-eight, line, the set points). MyoHand: motions the hand itself makes open loop through reachable postures, so the five tip paths are reachable together. Helix and MyoHand: 15 references, 7 for tuning; baseline gains the best of a 15-point grid around their set-point gains ($K_p\times\{0.25,\dots,4\}$, $K_d\times\{0.5,1,2\}$); CLF-QP solved over the inputs. Ours uses Table~\ref{tab:params} throughout. On two held-out MyoHand references every QP controller is off by the same amount over the same stretch. $^{*}$MJPC as a tracker: not real time (about 0.15$\times$), perfect model, 0.5\,s preview.}
 \label{tab:tracking}
 \setlength{\tabcolsep}{4pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
+\begin{tabular}{llccc}
 \toprule
- & & \multicolumn{3}{c}{All references} & \multicolumn{3}{c}{Held out} \\
-\cmidrule(lr){3-5} \cmidrule(lr){6-8}
-\textbf{Robot} & \textbf{Controller} & Mean & Median & Worst & Mean & Median & Worst \\
+\textbf{Robot} & \textbf{Controller} & Mean & Median & Worst \\
 \midrule
-\multirow{6}{*}{\shortstack{SpiRob\\(30/16)}} & CLF-QP & 41.8 & 23.0 & 125.4 & 38.0 & 18.7 & 125.3 \\
- & \textbf{Soft ID-CLF-QP (ours)} & \textbf{11.5} & \textbf{7.3} & \textbf{44.7} & \textbf{9.7} & \textbf{8.6} & \textbf{23.8} \\
- & IC & 59.6 & 48.0 & 165.7 & 79.6 & 77.2 & 165.7 \\
- & UIC & 63.9 & 51.1 & 155.9 & 82.2 & 71.3 & 155.9 \\
- & IC-QP & 24.7 & 20.8 & 102.5 & 27.2 & 21.0 & 102.5 \\
- & MPC$^{*}$ & 3.8 & 3.6 & 7.4 & 3.9 & 3.6 & 6.7 \\
+\multirow{6}{*}{\shortstack{SpiRob\\(30)}} & CLF-QP & 41.8 & 23.0 & 125.4 \\
+ & \textbf{Soft ID-CLF-QP (ours)} & \textbf{11.5} & \textbf{7.3} & \textbf{44.7} \\
+ & IC & 59.6 & 48.0 & 165.7 \\
+ & UIC & 63.9 & 51.1 & 155.9 \\
+ & IC-QP & 24.7 & 20.8 & 102.5 \\
+ & MPC$^{*}$ & 3.8 & 3.6 & 7.4 \\
 \midrule
-\multirow{5}{*}{\shortstack{Helix\\(15/8)}} & CLF-QP & 60.8 & 57.8 & 103.3 & 56.9 & 53.0 & 95.8 \\
- & \textbf{Soft ID-CLF-QP (ours)} & \textbf{1.7} & 1.6 & \textbf{3.1} & \textbf{1.8} & 1.6 & \textbf{3.0} \\
- & IC & 1.9 & \textbf{1.3} & 5.4 & 1.9 & \textbf{1.4} & 5.4 \\
- & UIC & 82.6 & 79.6 & 182.1 & 98.5 & 90.0 & 159.2 \\
- & IC-QP & 64.6 & 66.3 & 120.0 & 70.2 & 68.1 & 89.9 \\
+\multirow{5}{*}{\shortstack{Helix\\(15)}} & CLF-QP & 60.8 & 57.8 & 103.3 \\
+ & \textbf{Soft ID-CLF-QP (ours)} & \textbf{1.7} & 1.6 & \textbf{3.1} \\
+ & IC & 1.9 & \textbf{1.3} & 5.4 \\
+ & UIC & 82.6 & 79.6 & 182.1 \\
+ & IC-QP & 64.6 & 66.3 & 120.0 \\
 \midrule
-\multirow{5}{*}{\shortstack{MyoHand\\(15/8)}} & CLF-QP & 9.7 & 9.2 & \textbf{16.4} & 8.1 & 7.1 & \textbf{13.5} \\
- & \textbf{Soft ID-CLF-QP (ours)} & 8.6 & 9.1 & 19.1 & \textbf{6.9} & 6.7 & 13.6 \\
- & IC & 44.8 & 45.2 & 65.3 & 43.4 & 40.3 & 65.3 \\
- & UIC & 44.8 & 45.2 & 65.3 & 43.4 & 40.3 & 65.3 \\
- & IC-QP & \textbf{8.3} & \textbf{8.7} & 16.6 & 7.0 & \textbf{6.6} & 13.7 \\
+\multirow{5}{*}{\shortstack{MyoHand\\(15)}} & CLF-QP & 9.7 & 9.2 & \textbf{16.4} \\
+ & \textbf{Soft ID-CLF-QP (ours)} & 8.6 & 9.1 & 19.1 \\
+ & IC & 44.8 & 45.2 & 65.3 \\
+ & UIC & 44.8 & 45.2 & 65.3 \\
+ & IC-QP & \textbf{8.3} & \textbf{8.7} & 16.6 \\
 \bottomrule
 \end{tabular}}
 \end{table}
